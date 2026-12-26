@@ -16,8 +16,85 @@ import {
     AlertCircle,
     Trash2,
     Minus,
-    X
+    X,
+    RefreshCw,
+    Download
 } from 'lucide-react';
+
+const CURRENT_APP_VERSION = '1.0.0';
+const LATEST_RELEASE_API = 'https://api.github.com/repos/Rehann2412/aura-ai/releases/latest';
+const LATEST_RELEASE_PAGE = 'https://github.com/Rehann2412/aura-ai/releases/latest';
+
+function isNewerVersion(latestTag, currentVersion) {
+    const clean = (v) => String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const a = clean(latestTag);
+    const b = clean(currentVersion);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((a[i] || 0) > (b[i] || 0)) return true;
+        if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+}
+
+function UpdateCheckerButton({ isDark }) {
+    const [status, setStatus] = useState('idle'); // idle | checking | latest | available | offline
+    const [latestVersion, setLatestVersion] = useState('');
+    const [releaseUrl, setReleaseUrl] = useState(LATEST_RELEASE_PAGE);
+
+    const checkForUpdates = async () => {
+        setStatus('checking');
+        try {
+            const resp = await fetch(LATEST_RELEASE_API, {
+                headers: { Accept: 'application/vnd.github+json' },
+            });
+            if (!resp.ok) throw new Error('HTTP error');
+            const data = await resp.json();
+            const tag = data.tag_name || '';
+            setLatestVersion(tag);
+            setReleaseUrl(data.html_url || LATEST_RELEASE_PAGE);
+            setStatus(isNewerVersion(tag, CURRENT_APP_VERSION) ? 'available' : 'latest');
+        } catch {
+            setStatus('offline');
+        }
+    };
+
+    if (status === 'available') {
+        return (
+            <a
+                href={releaseUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-medium hover:underline"
+            >
+                <Download size={11} />
+                Update {latestVersion}
+            </a>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={checkForUpdates}
+            disabled={status === 'checking'}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors ${
+                isDark
+                    ? 'border-zinc-700 text-zinc-400 hover:text-zinc-200 hover:border-zinc-600'
+                    : 'border-slate-200 text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            }`}
+            title="Check GitHub Releases for a newer version"
+        >
+            <RefreshCw size={10} className={status === 'checking' ? 'animate-spin' : ''} />
+            {status === 'checking'
+                ? 'Checking...'
+                : status === 'latest'
+                ? `Up to date`
+                : status === 'offline'
+                ? 'Offline'
+                : 'Check updates'}
+        </button>
+    );
+}
 
 const TOOLS = [
     { id: 'generate_cad', label: 'Generate CAD' },
@@ -797,12 +874,15 @@ const SettingsWindow = ({
                     )}
                     {/* Bottom-anchored Creator Footer (clean separation from form rows) */}
                     <div className={`mt-auto pt-8 border-t flex flex-wrap items-center justify-between gap-3 text-xs ${isDark ? 'border-zinc-800 text-zinc-500' : 'border-slate-200 text-slate-400'}`}>
-                        <div>
-                            Aura AI · Built by{' '}
-                            <a href="https://rehan.hindimea.com/" target="_blank" rel="noreferrer" className="text-sky-600 hover:underline font-medium">
-                                Rehan
-                            </a>{' '}
-                            · Data Scientist &amp; ML Engineer (GlyIQ)
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span>
+                                Aura AI v{CURRENT_APP_VERSION} · Built by{' '}
+                                <a href="https://rehan.hindimea.com/" target="_blank" rel="noreferrer" className="text-sky-600 hover:underline font-medium">
+                                    Rehan
+                                </a>{' '}
+                                · Data Scientist &amp; ML Engineer (GlyIQ)
+                            </span>
+                            <UpdateCheckerButton isDark={isDark} />
                         </div>
                         <div className="flex items-center gap-3">
                             <a href="https://github.com/rehann2412" target="_blank" rel="noreferrer" className="hover:text-sky-600 transition-colors" title="GitHub">GitHub</a>
