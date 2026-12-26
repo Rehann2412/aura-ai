@@ -880,7 +880,11 @@ const SettingsWindow = ({
                                 <a href="https://rehan.hindimea.com/" target="_blank" rel="noreferrer" className="text-sky-600 hover:underline font-medium">
                                     Rehan
                                 </a>{' '}
-                                · Data Scientist &amp; ML Engineer (GlyIQ)
+                                · Data Scientist &amp; ML Engineer (
+                                <a href="https://glyiq.com/" target="_blank" rel="noreferrer" className="text-sky-600 hover:underline font-medium">
+                                    GlyIQ
+                                </a>
+                                )
                             </span>
                             <UpdateCheckerButton isDark={isDark} />
                         </div>

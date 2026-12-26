@@ -1025,8 +1025,8 @@ const ChatModule = ({
                                     <MessageContent text={msg.text} />
                                     {(() => {
                                         const prevUser = i > 0 ? visibleMessages[i - 1] : null;
-                                        const askedAboutCreator = prevUser && /(who\s+(built|created|made)|creator|kon\s+banaya|kisne\s+banaya|kaun\s+banaya|tumko\s+banaya|portfolio|contribute)/i.test(prevUser.text || '');
-                                        const hasCreatorLink = /(rehan\.hindimea\.com|rehann2412)/i.test(msg.text || '');
+                                        const askedAboutCreator = prevUser && /(who\s+(built|created|made|is\s+rehan)|rehan\s+(kon|kaun|koun|who)|about\s+rehan|creator|kon\s+banaya|kisne\s+banaya|kaun\s+banaya|tumko\s+banaya|portfolio|contribute)/i.test(prevUser.text || '');
+                                        const hasCreatorLink = /(rehan\.hindimea\.com|rehann2412|glyiq)/i.test(msg.text || '');
                                         return (askedAboutCreator || hasCreatorLink) ? <CreatorConnectCard /> : null;
                                     })()}
                                 </div>
