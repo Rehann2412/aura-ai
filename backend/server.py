@@ -80,7 +80,13 @@ def _get_web_agent():
 SERVER_START_TIME = time.time()
 
 # Create a Socket.IO server
-sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins='*')
+# Restrict Socket.IO CORS to local dev server and Electron file:// ('null') origin
+ALLOWED_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "null",
+]
+sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins=ALLOWED_CORS_ORIGINS)
 app = FastAPI()
 app_socketio = socketio.ASGIApp(sio, app)
 

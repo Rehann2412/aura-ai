@@ -1,6 +1,39 @@
 import os
+import ast
 import json
 import asyncio
+
+_FORBIDDEN_CAD_IMPORTS = {
+    "subprocess", "socket", "urllib", "requests", "http",
+    "shutil", "ctypes", "ftplib", "smtplib", "multiprocessing",
+}
+_FORBIDDEN_CAD_CALLS = {"eval", "exec", "__import__", "system", "popen"}
+
+
+def _validate_cad_script(script_path: str) -> Optional[str]:
+    """Return an error message if a generated CAD script contains unsafe code."""
+    try:
+        with open(script_path, "r", encoding="utf-8") as f:
+            tree = ast.parse(f.read(), filename=script_path)
+    except SyntaxError as e:
+        return f"SyntaxError: {e}"
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                if root in _FORBIDDEN_CAD_IMPORTS:
+                    return f"Blocked unsafe import in generated CAD script: {alias.name}"
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            root = node.module.split(".")[0]
+            if root in _FORBIDDEN_CAD_IMPORTS:
+                return f"Blocked unsafe import in generated CAD script: {node.module}"
+        elif isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in _FORBIDDEN_CAD_CALLS:
+                return f"Blocked unsafe call in generated CAD script: {node.func.id}()"
+            if isinstance(node.func, ast.Attribute) and node.func.attr in _FORBIDDEN_CAD_CALLS:
+                return f"Blocked unsafe call in generated CAD script: .{node.func.attr}()"
+    return None
 from datetime import datetime
 from google import genai
 from google.genai import types
@@ -186,19 +219,27 @@ export_stl(result_part, 'output.stl')
                 import sys
                 
                 # Use the current Python interpreter (unified environment with build123d + mediapipe)
-                try:
-                    proc = await asyncio.to_thread(
-                        subprocess.run,
-                        [sys.executable, script_path],
-                        capture_output=True,
-                        text=True
-                    )
-                    stdout, stderr = proc.stdout, proc.stderr
-                except Exception as e:
-                     print(f"[CadAgent DEBUG] [ERR] Subprocess run failed: {e}")
-                     proc = type('obj', (object,), {'returncode': 1})
-                     stdout = ""
-                     stderr = str(e)
+                unsafe_reason = _validate_cad_script(script_path)
+                if unsafe_reason:
+                    print(f"[CadAgent SECURITY] {unsafe_reason}")
+                    proc = type('obj', (object,), {'returncode': 1})()
+                    stdout = ""
+                    stderr = unsafe_reason
+                else:
+                    try:
+                        proc = await asyncio.to_thread(
+                            subprocess.run,
+                            [sys.executable, script_path],
+                            capture_output=True,
+                            text=True,
+                            timeout=60,
+                        )
+                        stdout, stderr = proc.stdout, proc.stderr
+                    except Exception as e:
+                         print(f"[CadAgent DEBUG] [ERR] Subprocess run failed: {e}")
+                         proc = type('obj', (object,), {'returncode': 1})
+                         stdout = ""
+                         stderr = str(e)
                 
                 if proc.returncode != 0:
                     error_msg = stderr
@@ -384,19 +425,27 @@ Ensure you still export to 'output.stl'.
                 
                 # Use asyncio.to_thread for Windows compatibility (asyncio.create_subprocess_exec
                 # throws NotImplementedError on Windows with certain event loop policies)
-                try:
-                    proc = await asyncio.to_thread(
-                        subprocess.run,
-                        [sys.executable, script_path],
-                        capture_output=True,
-                        text=True
-                    )
-                    stdout, stderr = proc.stdout, proc.stderr
-                except Exception as e:
-                    print(f"[CadAgent DEBUG] [ERR] Subprocess run failed: {e}")
+                unsafe_reason = _validate_cad_script(script_path)
+                if unsafe_reason:
+                    print(f"[CadAgent SECURITY] {unsafe_reason}")
                     proc = type('obj', (object,), {'returncode': 1})()
                     stdout = ""
-                    stderr = str(e)
+                    stderr = unsafe_reason
+                else:
+                    try:
+                        proc = await asyncio.to_thread(
+                            subprocess.run,
+                            [sys.executable, script_path],
+                            capture_output=True,
+                            text=True,
+                            timeout=60,
+                        )
+                        stdout, stderr = proc.stdout, proc.stderr
+                    except Exception as e:
+                        print(f"[CadAgent DEBUG] [ERR] Subprocess run failed: {e}")
+                        proc = type('obj', (object,), {'returncode': 1})()
+                        stdout = ""
+                        stderr = str(e)
                 
                 if proc.returncode != 0:
                     error_msg = stderr
