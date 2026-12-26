@@ -2,6 +2,7 @@ import os
 import ast
 import json
 import asyncio
+from typing import List, Optional
 
 _FORBIDDEN_CAD_IMPORTS = {
     "subprocess", "socket", "urllib", "requests", "http",
@@ -39,7 +40,6 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
-from typing import List, Optional
 
 load_dotenv()
 
