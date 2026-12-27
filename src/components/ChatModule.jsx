@@ -959,7 +959,7 @@ const ChatModule = ({
     if (isEmpty) {
         return (
             <div {...dropHandlers} className={`flex-1 flex flex-col items-center justify-center w-full h-full px-6 pb-8 transition-colors ${isDraggingFile ? 'bg-sky-50/40' : ''}`}>
-                <h2 className="font-display text-[26px] font-semibold text-zinc-900 tracking-tight mb-6 text-center">
+                <h2 className="font-display text-[26px] font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight mb-6 text-center">
                     What can I help with?
                 </h2>
                 {composer}

@@ -37,6 +37,14 @@
 > [!TIP]
 > **Works even with Wi-Fi turned off.** Aura AI runs completely over local loopback (`127.0.0.1`) using [Ollama](https://ollama.com/), [`faster-whisper`](https://github.com/SYSTRAN/faster-whisper), and local file storage. Your chats, screenshots, documents, and face data never leave your PC.
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/aura-dark-mode.png" alt="Aura AI Desktop App — Dark Mode" width="100%" />
+</p>
+
+---
+
 ## ⚡ Why Aura AI?
 
 | Feature | Aura AI (Local Open-Source) | Typical Cloud AI Apps |
