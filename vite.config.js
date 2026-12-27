@@ -1,5 +1,5 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -12,13 +12,15 @@ export default defineConfig({
     build: {
         rollupOptions: {
             output: {
-                manualChunks: {
-                    three: ['three', '@react-three/fiber', '@react-three/drei'],
-                    motion: ['framer-motion'],
-                    mediapipe: ['@mediapipe/tasks-vision'],
-                    vendor: ['react', 'react-dom', 'socket.io-client'],
+                codeSplitting: {
+                    groups: [
+                        { name: 'three', test: /[\\/]node_modules[\\/](three|@react-three)[\\/]/ },
+                        { name: 'motion', test: /[\\/]node_modules[\\/]framer-motion[\\/]/ },
+                        { name: 'mediapipe', test: /[\\/]node_modules[\\/]@mediapipe[\\/]tasks-vision[\\/]/ },
+                        { name: 'vendor', test: /[\\/]node_modules[\\/](react|react-dom|socket\.io-client)[\\/]/ },
+                    ],
                 },
             },
         },
     },
-})
+});
