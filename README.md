@@ -8,14 +8,14 @@
 
 **Chat, Voice, Vision, Live Code Preview, Desktop Mascot Pet, 3D CAD & Automation — running privately on your own machine. No subscriptions. No API keys required.**
 
-[![Release](https://img.shields.io/github/v/release/Rehann2412/aura-ai?style=flat-square&color=111827&label=Download)](https://github.com/Rehann2412/aura-ai/releases/latest)
-[![Stars](https://img.shields.io/github/stars/Rehann2412/aura-ai?style=flat-square&color=2563eb)](https://github.com/Rehann2412/aura-ai/stargazers)
-[![Forks](https://img.shields.io/github/forks/Rehann2412/aura-ai?style=flat-square&color=4f46e5)](https://github.com/Rehann2412/aura-ai/network/members)
-[![CI](https://img.shields.io/github/actions/workflow/status/Rehann2412/aura-ai/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Rehann2412/aura-ai/actions)
+[![Release](https://img.shields.io/badge/Download-v1.0.0-111827?style=flat-square&logo=windows)](https://github.com/Rehann2412/aura-ai/releases/latest)
+[![CI](https://github.com/Rehann2412/aura-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rehann2412/aura-ai/actions)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-2563eb?style=flat-square)](https://github.com/Rehann2412/aura-ai/releases/latest)
+[![Wiki](https://img.shields.io/badge/Docs-Wiki-4f46e5?style=flat-square)](https://github.com/Rehann2412/aura-ai/wiki)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a?style=flat-square)](LICENSE)
 
 [![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM%20%26%20Vision-000000?style=flat-square&logo=ollama)](https://ollama.com/)
-[![Electron](https://img.shields.io/badge/Electron-28-47848F?style=flat-square&logo=electron)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Socket.IO-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -23,6 +23,8 @@
 <br />
 
 **[⬇️ Download Windows Installer (`.exe`)](https://github.com/Rehann2412/aura-ai/releases/latest)** &nbsp;·&nbsp;
+**[🌐 Website](https://labs.glyiq.com/aura-ai/)** &nbsp;·&nbsp;
+**[📖 Wiki](https://github.com/Rehann2412/aura-ai/wiki)** &nbsp;·&nbsp;
 **[🚀 Quick Start](#-quick-start)** &nbsp;·&nbsp;
 **[🏗️ Architecture](#️-architecture)** &nbsp;·&nbsp;
 **[🤝 Contribute](#-contributing)** &nbsp;·&nbsp;
