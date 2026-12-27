@@ -2042,8 +2042,12 @@ function App() {
                                                 key={`pin-chat-${chat.id}`}
                                                 className={`group flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${chat.id === activeChatId && messages.length > 0 ? 'bg-zinc-200/70 dark:bg-zinc-800 font-medium text-zinc-900 dark:text-white' : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}
                                                 onClick={() => {
+                                                    streamingBufferRef.current = '';
+                                                    spokenOffsetRef.current = 0;
+                                                    setStreamingText('');
+                                                    setIsThinking(false);
                                                     setActiveChatId(chat.id);
-                                                    setMessages(chat.messages || []);
+                                                    setMessages(Array.isArray(chat.messages) ? chat.messages : []);
                                                     setIsVoiceMode(false);
                                                 }}
                                             >
@@ -2264,8 +2268,12 @@ function App() {
                                                         socket.emit('switch_project', { name: chat.project });
                                                         setCurrentProject(chat.project);
                                                     }
+                                                    streamingBufferRef.current = '';
+                                                    spokenOffsetRef.current = 0;
+                                                    setStreamingText('');
+                                                    setIsThinking(false);
                                                     setActiveChatId(chat.id);
-                                                    setMessages(chat.messages || []);
+                                                    setMessages(Array.isArray(chat.messages) ? chat.messages : []);
                                                     setIsVoiceMode(false);
                                                 }}
                                             >
