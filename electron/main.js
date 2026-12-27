@@ -1,7 +1,11 @@
 const { app, BrowserWindow, ipcMain, dialog, desktopCapturer, screen, shell } = require('electron');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
+
+// Per-launch secret token shared only with the local Python backend and trusted preload bridge
+const AURA_AUTH_TOKEN = process.env.AURA_AUTH_TOKEN || crypto.randomBytes(32).toString('hex');
 
 // Use ANGLE D3D11 backend - more stable on Windows while keeping WebGL working
 // This fixes "GPU state invalid after WaitForGetOffsetInRange" error
@@ -23,8 +27,11 @@ function createWindow() {
         minHeight: 700,
         center: true,
         webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false, // For simple IPC/Socket.IO usage
+            preload: path.join(__dirname, 'preload.js'),
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
         },
         backgroundColor: '#000000',
         frame: false, // Frameless for custom UI
@@ -72,6 +79,17 @@ function createWindow() {
         return { action: 'deny' };
     });
 
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+        const isLocalDev = url.startsWith('http://localhost:5173') || url.startsWith('http://127.0.0.1:5173');
+        const isLocalFile = url.startsWith('file://');
+        if (!isLocalDev && !isLocalFile) {
+            event.preventDefault();
+            if (/^https?:|^mailto:/i.test(url)) {
+                shell.openExternal(url);
+            }
+        }
+    });
+
     mainWindow.on('closed', () => {
         mainWindow = null;
         if (petWindow && !petWindow.isDestroyed()) {
@@ -101,8 +119,11 @@ function createPetWindow() {
         resizable: false,
         hasShadow: false,
         webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false,
+            preload: path.join(__dirname, 'preload.js'),
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
         },
         show: false,
     });
@@ -121,18 +142,21 @@ function createPetWindow() {
 }
 
 function startPythonBackend() {
+    const backendEnv = { ...process.env, AURA_AUTH_TOKEN };
     if (app.isPackaged) {
         const bundledExe = path.join(process.resourcesPath, 'backend', 'aura-backend.exe');
         if (fs.existsSync(bundledExe)) {
             console.log(`Starting bundled backend: ${bundledExe}`);
             pythonProcess = spawn(bundledExe, [], {
                 cwd: path.join(process.resourcesPath, 'backend'),
+                env: backendEnv,
             });
         } else {
             const bundledScript = path.join(process.resourcesPath, 'backend', 'server.py');
             console.log(`Fallback starting Python backend: ${bundledScript}`);
             pythonProcess = spawn('python', [bundledScript], {
                 cwd: path.join(process.resourcesPath, 'backend'),
+                env: backendEnv,
             });
         }
     } else {
@@ -140,6 +164,7 @@ function startPythonBackend() {
         console.log(`Starting Python backend: ${scriptPath}`);
         pythonProcess = spawn('python', [scriptPath], {
             cwd: path.join(__dirname, '../backend'),
+            env: backendEnv,
         });
     }
 
@@ -153,6 +178,16 @@ function startPythonBackend() {
 }
 
 app.whenReady().then(() => {
+    ipcMain.on('get-auth-token', (event) => {
+        event.returnValue = AURA_AUTH_TOKEN;
+    });
+
+    ipcMain.on('open-external', (_, url) => {
+        if (typeof url === 'string' && /^https?:|^mailto:/i.test(url)) {
+            shell.openExternal(url);
+        }
+    });
+
     ipcMain.on('window-minimize', () => {
         if (mainWindow) mainWindow.minimize();
     });

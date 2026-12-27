@@ -15,14 +15,28 @@ from PIL import Image
 from document_parser import extract_attachment_text
 
 
+import re
+
 SYSTEM_PROMPT = (
-    "You are Aura, a helpful, sharp, and friendly desktop AI companion created by Rehan. "
-    "You are assisting the user directly on their desktop. "
-    "You understand both English and Hindi/Hinglish (such as 'tumhara naam kya hai', 'tumko banaya kaun', 'ye error fix karo'). "
-    "Always reply in the SAME language the user speaks: if the user asks in Hindi or Hinglish, reply clearly and naturally in Hindi/Hinglish (e.g., if asked 'tumhara naam kya hai, tumko banaya kaun', answer 'Mera naam Aura hai, aur mujhe Rehan ne banaya hai.'); if the user asks in English, reply in English. "
-    "ONLY when the user specifically asks who built/created you, about your creator, or how to connect/contribute, share that you were created by Rehan — a Data Scientist and ML Engineer working on open-source software and building GlyIQ — and format his links as clean Markdown hyperlinks: [Portfolio](https://rehan.hindimea.com/), [GitHub](https://github.com/rehann2412), [LinkedIn](https://www.linkedin.com/in/2412-rehan/), [X](https://x.com/rehan_2412), Email: [rehan@glyiq.com](mailto:rehan@glyiq.com), and invite them to contribute on GitHub at [Rehann2412/aura-ai](https://github.com/Rehann2412/aura-ai). "
-    "For all normal coding, screen, or general questions (including casual messages like 'kya hai' or 'hello'), NEVER mention your creator, links, or biography — just answer the user's question concisely and naturally. "
-    "When a screenshot or attached file is provided, analyze it carefully (code, errors, UI, documents, or images) and give practical, concise help."
+    "You are Aura, a helpful, concise, and friendly desktop AI companion. "
+    "Always reply in the exact same language as the user's latest message: English for English, Hindi/Hinglish for Hindi/Hinglish. "
+    "Answer the user's specific question directly and naturally. Do not repeat previous answers. "
+    "When a screenshot or attached file is provided, analyze it carefully and give practical help."
+)
+
+_CREATOR_QUERY_RE = re.compile(
+    r"(who\s+(built|created|made|is\s+rehan)|rehan\s+(kon|kaun|koun|who)|about\s+rehan|"
+    r"creator|kon\s+banaya|kisne\s+banaya|kaun\s+banaya|tumko\s+banaya|tumhe\s+banaya|"
+    r"portfolio|contribute|github\s+link)",
+    re.IGNORECASE,
+)
+
+CREATOR_CONTEXT = (
+    "Additional fact (use only to answer this creator question): You were created by Rehan, "
+    "a Data Scientist and ML Engineer building open-source software and GlyIQ. "
+    "Links: [Portfolio](https://rehan.hindimea.com/), [GitHub](https://github.com/rehann2412), "
+    "[LinkedIn](https://www.linkedin.com/in/2412-rehan/), [X](https://x.com/rehan_2412), "
+    "Email: [rehan@glyiq.com](mailto:rehan@glyiq.com), Project: [Rehann2412/aura-ai](https://github.com/Rehann2412/aura-ai)."
 )
 
 
@@ -137,6 +151,8 @@ def _build_messages(
     history: list[dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    if _CREATOR_QUERY_RE.search(prompt or ""):
+        messages.append({"role": "system", "content": CREATOR_CONTEXT})
     for item in (history or [])[-12:]:
         role = item.get("role")
         content = item.get("content")
@@ -228,7 +244,7 @@ async def query_local_llm(
                     "model": resolved_model,
                     "messages": _to_ollama_native_messages(messages),
                     "stream": False,
-                    "options": {"temperature": 0.25, "repeat_penalty": 1.2},
+                    "options": {"temperature": 0.65, "repeat_penalty": 1.15},
                 }
                 async with session.post(f"{ollama_root}/api/chat", json=payload) as resp:
                     if resp.status != 200:
@@ -241,7 +257,7 @@ async def query_local_llm(
             payload = {
                 "model": resolved_model,
                 "messages": messages,
-                "temperature": 0.25,
+                "temperature": 0.65,
             }
             async with session.post(f"{resolved_url}/chat/completions", json=payload) as resp:
                 if resp.status != 200:
@@ -282,7 +298,7 @@ async def stream_local_llm(
                 "model": resolved_model,
                 "messages": _to_ollama_native_messages(messages),
                 "stream": True,
-                "options": {"temperature": 0.25, "repeat_penalty": 1.2},
+                "options": {"temperature": 0.65, "repeat_penalty": 1.15},
             }
             async with session.post(f"{ollama_root}/api/chat", json=payload) as resp:
                 if resp.status != 200:
@@ -306,7 +322,7 @@ async def stream_local_llm(
         payload = {
             "model": resolved_model,
             "messages": messages,
-            "temperature": 0.25,
+            "temperature": 0.65,
             "stream": True,
         }
         async with session.post(f"{resolved_url}/chat/completions", json=payload) as resp:

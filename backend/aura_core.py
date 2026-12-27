@@ -563,14 +563,19 @@ class AudioLoop:
         # But for safety, and per user request to "always create the file in the project", 
         # we will root it in the current project path.
         
-        current_project_path = self.project_manager.get_current_project_path()
-        final_path = current_project_path / filename # Simple flat structure for now, or allow relative?
-        
-        # If the user specifically wanted a subfolder, they might have provided "sub/file.txt".
-        # Let's support relative paths if they don't start with /
-        if not os.path.isabs(path):
-             final_path = current_project_path / path
-        
+        current_project_path = self.project_manager.get_current_project_path().resolve()
+        candidate = (current_project_path / filename) if os.path.isabs(path) else (current_project_path / path)
+        final_path = candidate.resolve()
+
+        if not final_path.is_relative_to(current_project_path) or final_path.name.lower().startswith(".env"):
+            result = f"[SECURITY] Refused write outside project workspace: '{path}'"
+            print(f"[AURA SECURITY] {result}")
+            try:
+                await self.session.send(input=f"System Notification: {result}", end_of_turn=True)
+            except Exception as e:
+                print(f"[AURA DEBUG] [ERR] Failed to send fs result: {e}")
+            return
+
         print(f"[AURA DEBUG] [FS] Resolved path: '{final_path}'")
 
         try:
@@ -591,10 +596,14 @@ class AudioLoop:
     async def handle_read_directory(self, path):
         print(f"[AURA DEBUG] [FS] Reading directory: '{path}'")
         try:
-            if not os.path.exists(path):
+            project_root = self.project_manager.get_current_project_path().resolve()
+            resolved = (project_root / path).resolve() if not os.path.isabs(path) else Path(path).resolve()
+            if not resolved.is_relative_to(project_root):
+                result = f"[SECURITY] Access denied outside current project workspace: '{path}'"
+            elif not resolved.exists():
                 result = f"Directory '{path}' does not exist."
             else:
-                items = os.listdir(path)
+                items = [item for item in os.listdir(resolved) if not item.lower().startswith(".env")]
                 result = f"Contents of '{path}': {', '.join(items)}"
         except Exception as e:
             result = f"Failed to read directory '{path}': {str(e)}"
@@ -608,10 +617,14 @@ class AudioLoop:
     async def handle_read_file(self, path):
         print(f"[AURA DEBUG] [FS] Reading file: '{path}'")
         try:
-            if not os.path.exists(path):
+            project_root = self.project_manager.get_current_project_path().resolve()
+            resolved = (project_root / path).resolve() if not os.path.isabs(path) else Path(path).resolve()
+            if not resolved.is_relative_to(project_root) or resolved.name.lower().startswith(".env"):
+                result = f"[SECURITY] Access denied outside current project workspace or sensitive file: '{path}'"
+            elif not resolved.exists():
                 result = f"File '{path}' does not exist."
             else:
-                with open(path, 'r', encoding='utf-8') as f:
+                with open(resolved, 'r', encoding='utf-8') as f:
                     content = f.read()
                 result = f"Content of '{path}':\n{content}"
         except Exception as e:

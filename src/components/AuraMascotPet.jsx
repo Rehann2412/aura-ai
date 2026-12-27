@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Monitor, Mic, Sparkles, X, EyeOff } from 'lucide-react';
 
-const electron = typeof window !== 'undefined' && typeof window.require === 'function'
-    ? window.require('electron')
+const electron = typeof window !== 'undefined' && window.auraDesktop?.isElectron
+    ? window.auraDesktop
     : null;
-const ipcRenderer = electron?.ipcRenderer || null;
+const ipcRenderer = electron || null;
 
 const AuraMascotPet = ({
     isThinking = false,

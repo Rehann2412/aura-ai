@@ -28,11 +28,12 @@ const ACCENT_THEMES = {
 
 
 
-const socket = io('http://localhost:8000');
-const electron = typeof window !== 'undefined' && typeof window.require === 'function'
-    ? window.require('electron')
+const electron = typeof window !== 'undefined' && window.auraDesktop?.isElectron
+    ? window.auraDesktop
     : null;
-const ipcRenderer = electron?.ipcRenderer || { send: () => {}, invoke: async () => null, on: () => {}, removeListener: () => {} };
+const ipcRenderer = electron || { send: () => {}, invoke: async () => null, on: () => {}, removeListener: () => {} };
+const socketAuthToken = electron?.getAuthToken ? electron.getAuthToken() : undefined;
+const socket = io('http://127.0.0.1:8000', socketAuthToken ? { auth: { token: socketAuthToken } } : undefined);
 
 function App() {
     const [status, setStatus] = useState('Disconnected');

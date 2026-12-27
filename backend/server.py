@@ -13,6 +13,7 @@ import asyncio
 import threading
 import sys
 import os
+import hmac
 import json
 from datetime import datetime
 from pathlib import Path
@@ -78,6 +79,9 @@ def _get_web_agent():
     return standalone_web_agent
 
 SERVER_START_TIME = time.time()
+
+# Per-launch auth token supplied by Electron main process
+AURA_AUTH_TOKEN = os.environ.get("AURA_AUTH_TOKEN", "").strip()
 
 # Create a Socket.IO server
 # Restrict Socket.IO CORS to local dev server and Electron file:// ('null') origin
@@ -205,7 +209,14 @@ async def system_stats():
     return get_system_telemetry(SERVER_START_TIME)
 
 @sio.event
-async def connect(sid, environ):
+async def connect(sid, environ, auth=None):
+    if AURA_AUTH_TOKEN:
+        provided = ""
+        if isinstance(auth, dict):
+            provided = str(auth.get("token") or "")
+        if not provided or not hmac.compare_digest(provided, AURA_AUTH_TOKEN):
+            print(f"[SECURITY] Rejected unauthorized Socket.IO client: {sid}")
+            return False
     print(f"Client connected: {sid}")
     await sio.emit('status', {'msg': 'Connected to Aura AI Backend'}, room=sid)
 
@@ -535,13 +546,28 @@ async def list_projects(sid, data=None):
         items.insert(0, "default")
     await sio.emit('projects_list', {"projects": items}, room=sid)
 
+def _safe_project_path(projects_dir: Path, raw_name: str):
+    """Validate a project name and ensure its resolved path stays strictly inside projects_dir."""
+    name = (raw_name or "").strip()
+    if not name or "/" in name or "\\" in name or ".." in name or "\x00" in name:
+        return None, None
+    safe_name = "".join(c for c in name if c.isalnum() or c in (" ", "-", "_")).strip()
+    if not safe_name or safe_name != name:
+        return None, None
+    base = projects_dir.resolve()
+    target = (base / safe_name).resolve()
+    if target == base or not target.is_relative_to(base):
+        return None, None
+    return safe_name, target
+
 @sio.event
 async def switch_project(sid, data=None):
-    name = ((data or {}).get("name") or "default").strip()
-    if not name:
-        return
+    raw_name = ((data or {}).get("name") or "default").strip()
     projects_dir = Path(__file__).resolve().parent.parent / "projects"
-    target = projects_dir / name
+    name, target = _safe_project_path(projects_dir, raw_name)
+    if not name or not target:
+        await sio.emit('error', {'msg': "Invalid project name"}, room=sid)
+        return
     target.mkdir(parents=True, exist_ok=True)
     pm = _get_project_manager()
     if pm:
@@ -556,33 +582,33 @@ async def create_project(sid, data=None):
     if not name and folder_path:
         name = Path(folder_path).name
     safe_name = "".join(c for c in name if c.isalnum() or c in (" ", "-", "_")).strip()
-    if not safe_name:
+    projects_dir = Path(__file__).resolve().parent.parent / "projects"
+    valid_name, target = _safe_project_path(projects_dir, safe_name)
+    if not valid_name or not target:
         await sio.emit('error', {'msg': "Invalid project name"}, room=sid)
         return
-    projects_dir = Path(__file__).resolve().parent.parent / "projects"
-    target = projects_dir / safe_name
     target.mkdir(parents=True, exist_ok=True)
     (target / "cad").mkdir(exist_ok=True)
     (target / "browser").mkdir(exist_ok=True)
     if folder_path:
         meta_file = target / "project.json"
-        meta_file.write_text(json.dumps({"name": safe_name, "folder_path": folder_path}, indent=2), encoding="utf-8")
+        meta_file.write_text(json.dumps({"name": valid_name, "folder_path": folder_path}, indent=2), encoding="utf-8")
     pm = _get_project_manager()
     if pm:
-        pm.switch_project(safe_name)
-    await sio.emit('project_update', {"project": safe_name}, room=sid)
+        pm.switch_project(valid_name)
+    await sio.emit('project_update', {"project": valid_name}, room=sid)
     await list_projects(sid)
 
 @sio.event
 async def rename_project(sid, data=None):
-    old_name = ((data or {}).get("old_name") or "").strip()
-    new_name = ((data or {}).get("new_name") or "").strip()
-    safe_new = "".join(c for c in new_name if c.isalnum() or c in (" ", "-", "_")).strip()
-    if not old_name or not safe_new or old_name in {"default", "temp"} or old_name == safe_new:
-        return
+    raw_old = ((data or {}).get("old_name") or "").strip()
+    raw_new = ((data or {}).get("new_name") or "").strip()
     projects_dir = Path(__file__).resolve().parent.parent / "projects"
-    src = projects_dir / old_name
-    dst = projects_dir / safe_new
+    old_name, src = _safe_project_path(projects_dir, raw_old)
+    safe_new_clean = "".join(c for c in raw_new if c.isalnum() or c in (" ", "-", "_")).strip()
+    safe_new, dst = _safe_project_path(projects_dir, safe_new_clean)
+    if not old_name or not src or not safe_new or not dst or old_name in {"default", "temp"} or old_name == safe_new:
+        return
     if src.exists() and src.is_dir() and not dst.exists():
         src.rename(dst)
     pm = _get_project_manager()
@@ -594,12 +620,12 @@ async def rename_project(sid, data=None):
 @sio.event
 async def delete_project(sid, data=None):
     import shutil
-    name = ((data or {}).get("name") or "").strip()
-    if not name or name in {"default", "temp"}:
-        await sio.emit('error', {'msg': f"Cannot delete '{name or 'project'}'"}, room=sid)
-        return
+    raw_name = ((data or {}).get("name") or "").strip()
     projects_dir = Path(__file__).resolve().parent.parent / "projects"
-    target = projects_dir / name
+    name, target = _safe_project_path(projects_dir, raw_name)
+    if not name or not target or name in {"default", "temp"}:
+        await sio.emit('error', {'msg': f"Cannot delete '{raw_name or 'project'}'"}, room=sid)
+        return
     if target.exists() and target.is_dir():
         shutil.rmtree(target, ignore_errors=True)
     pm = _get_project_manager()

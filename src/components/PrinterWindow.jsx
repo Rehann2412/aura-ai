@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, RefreshCw, Printer, Thermometer, Clock, FileText, CheckCircle, AlertTriangle, ExternalLink } from 'lucide-react';
 
-const electron = typeof window !== 'undefined' && typeof window.require === 'function'
-    ? window.require('electron')
+const electron = typeof window !== 'undefined' && window.auraDesktop?.isElectron
+    ? window.auraDesktop
     : null;
-const shell = electron?.shell || {
-    openExternal: (url) => window.open(url, '_blank', 'noopener,noreferrer'),
-};
+const shell = electron?.openExternal
+    ? { openExternal: (url) => electron.openExternal(url) }
+    : { openExternal: (url) => window.open(url, '_blank', 'noopener,noreferrer') };
 
 const PrinterWindow = ({
     socket,

@@ -120,6 +120,8 @@ def _parse_obj(raw: bytes) -> str:
     )
 
 
+MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024  # 20 MB decoded cap
+
 def extract_attachment_text(att: dict[str, Any], max_chars: int = 12000) -> str:
     """Return clean text for an uploaded file attachment (plain text, PDF, DOCX, CSV, STL, OBJ)."""
     if att.get("text"):
@@ -131,7 +133,12 @@ def extract_attachment_text(att: dict[str, Any], max_chars: int = 12000) -> str:
 
     name = str(att.get("name") or "")
     ext = os.path.splitext(name)[1].lower()
+    # Guard before decoding base64 to prevent excessive memory allocation
+    if len(b64) > (MAX_ATTACHMENT_BYTES * 4 // 3) + 16:
+        return f"[Attachment '{name}' rejected: exceeds 20 MB size limit]"
     raw = base64.b64decode(b64)
+    if len(raw) > MAX_ATTACHMENT_BYTES:
+        return f"[Attachment '{name}' rejected: exceeds 20 MB size limit]"
 
     try:
         if ext == ".pdf":
