@@ -39,9 +39,9 @@
 
 ## 📸 Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/aura-dark-mode.png" alt="Aura AI Desktop App — Dark Mode" width="100%" />
-</p>
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| <img src="docs/screenshots/aura-light-mode.png" alt="Aura AI Desktop App — Light Mode" width="100%" /> | <img src="docs/screenshots/aura-dark-mode.png" alt="Aura AI Desktop App — Dark Mode" width="100%" /> |
 
 ---
 
