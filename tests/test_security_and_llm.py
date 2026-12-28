@@ -164,7 +164,17 @@ def test_skills_manager_lists_starter_skills():
     sm = _load_module("skills_manager_test", BACKEND_DIR / "skills_manager.py")
     skills = sm.list_skills()
     ids = {s["id"] for s in skills}
-    expected = {"code-review", "debug-helper", "hinglish-writer", "study-tutor", "daily-planner"}
+    expected = {
+        "code-review",
+        "debug-helper",
+        "hinglish-writer",
+        "study-tutor",
+        "daily-planner",
+        "fullstack-coder",
+        "ui-ux-designer",
+        "app-designer",
+        "system-architect",
+    }
     assert expected.issubset(ids), f"Missing starter skills: {expected - ids}"
     for skill in skills:
         assert skill["name"]
