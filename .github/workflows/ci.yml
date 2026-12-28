@@ -19,6 +19,10 @@ jobs:
           node-version: '20'
           cache: 'npm'
       - run: npm ci
+      - name: Check Electron main & preload syntax
+        run: |
+          node --check electron/main.js
+          node --check electron/preload.js
       - run: npm run build
 
   backend-syntax-check:
@@ -34,3 +38,5 @@ jobs:
         run: pip install pytest
       - name: Run security and regression tests
         run: pytest tests/test_security_and_llm.py -v
+      - name: Verify Electron & backend test files parse cleanly
+        run: python -m py_compile tests/*.py

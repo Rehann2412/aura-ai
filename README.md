@@ -65,7 +65,11 @@
 
 | Module | What It Does | Tech |
 | :--- | :--- | :--- |
-| **🧠 Local LLM & Vision** | Native Ollama `/api/chat` streaming, dynamic model switcher (`Auto` + pulled models), multimodal image paste (`Ctrl+V`) & lightbox preview | Ollama (`127.0.0.1:11434`) |
+| **🧠 Local LLM & Vision** | Native Ollama `/api/chat` streaming, custom fine-tuned **`aura-3b:latest`**, dynamic model switcher (`Auto` + pulled models), vision auto-routing (`qwen2.5vl:3b`), image paste (`Ctrl+V`) & lightbox | Ollama (`127.0.0.1:11434`) |
+| **🧩 9 Offline Markdown Skills** | Type `/` for an interactive autocomplete popup (`↑↓ · Enter · Esc`): `fullstack-coder`, `ui-ux-designer`, `app-designer`, `system-architect`, `code-review`, `debug-helper`, `hinglish-writer`, `study-tutor`, `daily-planner` | `skills/<name>/SKILL.md` |
+| **💾 Local Persistent Memory** | Global offline memory across chats (`remember ...` / `yaad rakho ...` / `forget ...` / `bhool jao ...`), secret-pattern guard, and **Settings → Memory & Storage** UI | `backend/memory_store.json` |
+| **🌐 Free Live Web Search Toggle** | Optional DuckDuckGo HTML search toggle (`Globe` icon) returning grounded Markdown citations — zero paid search APIs | `backend/web_search.py` |
+| **🧪 Fine-Tuning Kit (`aura-3b`)** | QLoRA Colab notebooks (`3B`/`7B`) + balanced `40% Dev / 40% EN+Hinglish / 20% Tool-Calling` dataset builder & eval harness | `finetune/` |
 | **🗣️ Offline Voice & Live Talk** | Low-latency speech-to-text & humanized voice with auto-mute echo prevention | `faster-whisper` + `edge-tts` |
 | **🤖 Desktop Mascot Pet** | Transparent, always-on-top, click-through floating companion with quick actions (Analyze Screen, Voice Talk, Quick Commands) | Electron transparent window |
 | **▶️ Inline Live Code Runner** | Run generated **HTML, CSS, SVG & JavaScript** right inside chat with a sandboxed preview, console output, and expand modal | `<iframe sandbox="allow-scripts">` |
@@ -159,9 +163,9 @@ flowchart LR
 
 ---
 
-## 📸 Screenshots & Demo
+## 🎬 Demo
 
-> *Demo GIF & screenshots coming in `v1.0.1`! Want to share your setup or theme? Open a PR or Discussion.*
+> Add a 15–20 second recording (`docs/screenshots/aura-demo.gif`) showing `/` Skills popup, Local Memory, Live HTML Preview, and Mascot Pet with Wi-Fi off — PRs welcome!
 
 ---
 
@@ -172,6 +176,9 @@ aura-ai/
 ├── backend/                     # Local Python FastAPI + Socket.IO backend
 │   ├── server.py                # Main API & Socket.IO orchestrator
 │   ├── local_llm_agent.py       # Native Ollama /api/chat + vision client
+│   ├── skills_manager.py        # Offline Markdown Skill Pack loader (9 packs)
+│   ├── memory_manager.py        # Global local persistent memory + secret guard
+│   ├── web_search.py            # Optional DuckDuckGo HTML search + citations
 │   ├── local_voice_agent.py     # Offline STT/TTS (faster-whisper + edge-tts)
 │   ├── document_parser.py       # PDF, DOCX, CSV, text & STL/OBJ parser
 │   ├── project_manager.py       # Workspaces, folders & chat persistence
@@ -186,7 +193,10 @@ aura-ai/
 │   ├── aura_core.py             # Optional Gemini Live fallback
 │   └── face_landmarker.task     # Local MediaPipe face model
 ├── electron/
-│   └── main.js                  # Frameless window, Desktop Pet & desktopCapturer IPC
+│   ├── main.js                  # Hardened frameless window, Pet & desktopCapturer IPC
+│   └── preload.js               # Strict contextBridge allow-list (window.auraDesktop)
+├── skills/                      # 9 built-in offline SKILL.md packs
+├── finetune/                    # aura-3b QLoRA notebooks, dataset builder & eval harness
 ├── public/
 │   ├── aura-icon.png            # App icon & splash logo
 │   ├── aura-logo.svg            # Vector brand mark
@@ -210,6 +220,7 @@ aura-ai/
 ## 🗺️ Roadmap
 
 - [x] **v1.0.0** — 100% Local Ollama chat + vision, offline voice, Floating Mascot Pet, Live HTML/CSS/JS runner, Visual Screen Share Picker, PDF/DOCX/STL parser, Windows `.exe` installer
+- [x] **v1.0.x (Dec 2026)** — Electron 45 & Vite 8 security hardening (`18/18` pytest), **9 Offline Markdown Skills** (`/` autocomplete), **Local Persistent Memory**, **DuckDuckGo Web Search toggle**, and **`aura-3b` QLoRA fine-tuning kit**
 - [ ] **v1.1.0** — One-click in-app Ollama model manager & pull progress bar
 - [ ] **v1.2.0** — Local RAG over entire project folders (vector search)
 - [ ] **v1.3.0** — macOS (`.dmg`) & Linux (`.AppImage`) pre-built installers

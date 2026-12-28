@@ -5,6 +5,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 datas = [
     ("backend/face_landmarker.task", "."),
+    ("skills", "skills"),
 ]
 datas += collect_data_files("mediapipe", include_py_files=False)
 datas += collect_data_files("faster_whisper", include_py_files=False)
@@ -34,6 +35,9 @@ hiddenimports = [
     "local_llm_agent",
     "local_voice_agent",
     "document_parser",
+    "skills_manager",
+    "memory_manager",
+    "web_search",
     "system_monitor",
     "project_manager",
     "printer_agent",

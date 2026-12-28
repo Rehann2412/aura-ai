@@ -26,6 +26,10 @@
       {
         "from": "build/backend_dist/aura-backend.exe",
         "to": "backend/aura-backend.exe"
+      },
+      {
+        "from": "skills",
+        "to": "skills"
       }
     ],
     "win": {

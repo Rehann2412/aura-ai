@@ -3,10 +3,25 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
-_DEFAULT_SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
+
+def _resolve_default_skills_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        exe_parent = Path(sys.executable).resolve().parent
+        # electron-builder extraResources puts skills next to resources/backend/aura-backend.exe
+        for candidate in (
+            exe_parent.parent / "skills",
+            Path(getattr(sys, "_MEIPASS", exe_parent)) / "skills",
+        ):
+            if candidate.is_dir():
+                return candidate
+    return Path(__file__).resolve().parent.parent / "skills"
+
+
+_DEFAULT_SKILLS_DIR = _resolve_default_skills_dir()
 _SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,48}$")
 _SLASH_RE = re.compile(r"^/([a-z0-9][a-z0-9_-]{0,48})(?:\s+(.*))?$", re.IGNORECASE | re.DOTALL)
 
