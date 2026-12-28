@@ -4,7 +4,7 @@ Train a custom Aura AI model on **free Google Colab T4 (16 GB VRAM)** and run it
 
 ## Files
 - `aura_dataset.jsonl` – Curated 65-example English + Hinglish starter dataset (chat, coding, debugging, HTML preview, dynamic identity).
-- `prepare_dataset.py` – Mixes curated Aura data with public Hugging Face instruction/coding datasets, deduplicates, and creates `aura_train.jsonl` + `aura_val.jsonl`.
+- `prepare_dataset.py` – Builds the **40/40/20** balanced mix (**40% Dev/Coding + 40% Day-to-day Life EN/Hinglish + 20% Tool-Calling**) plus 3× upsampled curated Aura core rows, deduplicated into `aura_train.jsonl` + `aura_val.jsonl`.
 - `train_aura_qlora_colab.ipynb` – Quick starter notebook (`Qwen2.5-3B-Instruct`, LoRA `r=16`).
 - `train_aura_pro_colab.ipynb` – **Pro pipeline** (`3B` or `7B`, LoRA `r=32`, cosine LR schedule, validation loss tracking, 1,000+ examples).
 - `eval_aura.py` – Automated 8-check benchmark script against any local Ollama model.
