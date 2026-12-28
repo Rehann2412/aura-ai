@@ -1548,6 +1548,7 @@ function App() {
             setStreamingText('');
             socket.emit('user_input', {
                 text: promptText,
+                model: activeLocalModel !== 'auto' ? activeLocalModel : undefined,
                 include_screen: isScreenWatchEnabled,
                 window_title: selectedWindow || null,
                 attachments: attachments,
@@ -1574,6 +1575,7 @@ function App() {
         setStreamingText('');
         socket.emit('user_input', {
             text: lastUser.text,
+            model: activeLocalModel !== 'auto' ? activeLocalModel : undefined,
             include_screen: isScreenWatchEnabled,
             window_title: selectedWindow || null,
             history: buildHistory().slice(0, -1),

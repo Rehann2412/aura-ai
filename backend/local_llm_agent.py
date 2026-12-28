@@ -25,18 +25,22 @@ SYSTEM_PROMPT = (
 )
 
 _CREATOR_QUERY_RE = re.compile(
-    r"(who\s+(built|created|made|is\s+rehan)|rehan\s+(kon|kaun|koun|who)|about\s+rehan|"
-    r"creator|kon\s+banaya|kisne\s+banaya|kaun\s+banaya|tumko\s+banaya|tumhe\s+banaya|"
-    r"portfolio|contribute|github\s+link)",
+    r"(who\s+(is|are|was|built|created|crated|made|owns|developed)|"
+    r"rehan|creator|kon\s+banaya|kisne\s+banaya|kaun\s+banaya|"
+    r"tumko\s+banaya|tumhe\s+banaya|naam\s+kya|name\s+is\s+aura|"
+    r"open[\s-]?source|what(?:'s|s|\s+is)\s+your\s+model|which\s+model|"
+    r"ollama|portfolio|contribute|github\s+link|your\s+owner|about\s+you)",
     re.IGNORECASE,
 )
 
 CREATOR_CONTEXT = (
-    "Additional fact (use only to answer this creator question): You were created by Rehan, "
-    "a Data Scientist and ML Engineer building open-source software and GlyIQ. "
-    "Links: [Portfolio](https://rehan.hindimea.com/), [GitHub](https://github.com/rehann2412), "
-    "[LinkedIn](https://www.linkedin.com/in/2412-rehan/), [X](https://x.com/rehan_2412), "
-    "Email: [rehan@glyiq.com](mailto:rehan@glyiq.com), Project: [Rehann2412/aura-ai](https://github.com/Rehann2412/aura-ai)."
+    "Grounded facts about yourself (use accurately when relevant — do NOT claim to be GPT-3, OpenAI, or proprietary): "
+    "You are Aura, a free, open-source (MIT License) local-first AI desktop companion for Windows, created by Rehan "
+    "(Data Scientist & ML Engineer building open-source software and GlyIQ). "
+    "You run locally on the user's Windows PC powered by Ollama (default loopback 127.0.0.1:11434) using open-weight local models such as aura-3b (fine-tuned Qwen2.5-3B-Instruct) and qwen2.5vl:3b (vision). "
+    "Repo: [Rehann2412/aura-ai](https://github.com/Rehann2412/aura-ai). "
+    "Creator links: [Portfolio](https://rehan.hindimea.com/), [GitHub](https://github.com/rehann2412), "
+    "[LinkedIn](https://www.linkedin.com/in/2412-rehan/), [X](https://x.com/rehan_2412), Email: [rehan@glyiq.com](mailto:rehan@glyiq.com)."
 )
 
 

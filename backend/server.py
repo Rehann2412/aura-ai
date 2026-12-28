@@ -725,7 +725,13 @@ async def user_input(sid, data):
     history = data.get('history') or []
     local_cfg = SETTINGS.get("local_llm", {})
     use_local = bool(data.get('use_local_llm', False) or local_cfg.get("enabled", False))
-    print(f"[SERVER DEBUG] User input received: '{text}' (use_local={use_local}, include_screen={include_screen}, attachments={len(attachments)})")
+    requested_model = (data.get('model') or '').strip()
+    resolved_model = requested_model if requested_model and requested_model.lower() != 'auto' else local_cfg.get("model")
+    has_image_att = any(str(a.get("type", "")).startswith("image/") for a in attachments)
+    if (include_screen or has_image_att) and resolved_model and "vl" not in resolved_model.lower() and "llava" not in resolved_model.lower():
+        # Auto-route vision/screen prompts to a vision-capable model
+        resolved_model = "qwen2.5vl:3b"
+    print(f"[SERVER DEBUG] User input received: '{text}' (model={resolved_model}, use_local={use_local}, include_screen={include_screen}, attachments={len(attachments)})")
 
     if text and (use_local or attachments or not audio_loop or not getattr(audio_loop, 'session', None)):
         if not use_local and not attachments and (not audio_loop or not getattr(audio_loop, 'session', None)):
@@ -746,7 +752,7 @@ async def user_input(sid, data):
                 async for delta in stream_local_llm(
                     text,
                     base_url=local_cfg.get("base_url"),
-                    model=local_cfg.get("model"),
+                    model=resolved_model,
                     include_screen=include_screen,
                     window_title=window_title,
                     attachments=attachments,
@@ -1214,6 +1220,18 @@ async def update_settings(sid, data):
     if "camera_flipped" in data:
         SETTINGS["camera_flipped"] = data["camera_flipped"]
         print(f"[SERVER] Camera flip set to: {data['camera_flipped']}")
+
+    if "local_llm" in data and isinstance(data["local_llm"], dict):
+        if "local_llm" not in SETTINGS or not isinstance(SETTINGS["local_llm"], dict):
+            SETTINGS["local_llm"] = {}
+        incoming = data["local_llm"]
+        if "enabled" in incoming:
+            SETTINGS["local_llm"]["enabled"] = bool(incoming["enabled"])
+        if "base_url" in incoming and isinstance(incoming["base_url"], str) and incoming["base_url"].strip():
+            SETTINGS["local_llm"]["base_url"] = incoming["base_url"].strip()
+        if "model" in incoming and isinstance(incoming["model"], str) and incoming["model"].strip():
+            SETTINGS["local_llm"]["model"] = incoming["model"].strip()
+            print(f"[SERVER] Local LLM model set to: {SETTINGS['local_llm']['model']}")
 
     save_settings()
     # Broadcast new full settings

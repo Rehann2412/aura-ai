@@ -86,8 +86,19 @@ def test_creator_prompt_gating_regex():
     for normal in ("hii", "what is 2 + 2?", "python list kya hai?", "hindi me essay likho"):
         assert creator_re.search(normal) is None, f"False positive on: {normal!r}"
 
-    # Creator questions MUST trigger creator context injection
-    for creator_q in ("who built you?", "tumko banaya kaun?", "how can I contribute?", "github link"):
+    # Creator / identity / model / open-source questions MUST trigger grounded facts
+    for creator_q in (
+        "who built you?",
+        "who is crated you",
+        "tumko banaya kaun?",
+        "is open source",
+        "whats your model?",
+        "is it ollama?",
+        "you know rehan?",
+        "why your name is aura?",
+        "how can I contribute?",
+        "github link",
+    ):
         assert creator_re.search(creator_q) is not None, f"Missed creator query: {creator_q!r}"
 
 
