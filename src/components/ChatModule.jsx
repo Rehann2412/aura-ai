@@ -380,6 +380,8 @@ const ChatModule = ({
     onToggleVoiceMode,
     isVideoOn,
     isScreenWatchEnabled,
+    isWebSearchEnabled = false,
+    onToggleWebSearch,
     selectedWindow,
     onSelectWindow,
     openWindows = [],
@@ -493,8 +495,19 @@ const ChatModule = ({
     const composer = (
         <div ref={composerWrapperRef} className="w-full max-w-2xl relative">
             {/* Active Context Chips */}
-            {(isScreenWatchEnabled || isLiveTalkEnabled || isSpeakEnabled) && (
+            {(isScreenWatchEnabled || isWebSearchEnabled || isLiveTalkEnabled || isSpeakEnabled) && (
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                    {isWebSearchEnabled && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium">
+                            <Globe size={11} />
+                            <span>Web Search ON</span>
+                            {onToggleWebSearch && (
+                                <button type="button" onClick={onToggleWebSearch} className="text-indigo-500 hover:text-indigo-800 dark:hover:text-indigo-200">
+                                    <X size={12} />
+                                </button>
+                            )}
+                        </div>
+                    )}
                     {isScreenWatchEnabled && (
                         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-[11px] font-medium">
                             <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />
@@ -630,8 +643,23 @@ const ChatModule = ({
                         className="flex-1 min-w-0 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none py-1 resize-none max-h-32 leading-snug"
                     />
 
-                    {/* Right Controls: Model Pill + Mic + Voice/Send */}
+                    {/* Right Controls: Web Search + Model Pill + Mic + Voice/Send */}
                     <div className="flex items-center gap-1.5 shrink-0">
+                        {onToggleWebSearch && (
+                            <button
+                                type="button"
+                                onClick={onToggleWebSearch}
+                                title={isWebSearchEnabled ? 'Disable Live Web Search' : 'Enable Live Web Search (DuckDuckGo)'}
+                                aria-label="Toggle Live Web Search"
+                                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                                    isWebSearchEnabled
+                                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+                                        : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                }`}
+                            >
+                                <Globe size={15} />
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() => {
@@ -758,6 +786,21 @@ const ChatModule = ({
                                 <span className="text-zinc-400 truncate">Upload from computer</span>
                             </div>
                             <kbd className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-mono text-zinc-500 shrink-0">Ctrl+U</kbd>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => { onToggleWebSearch && onToggleWebSearch(); setShowToolsMenu(false); }}
+                            className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 text-left transition-colors"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <Globe size={15} className="text-indigo-600 shrink-0" />
+                                <span className="font-medium text-zinc-800 dark:text-zinc-100">Web Search</span>
+                                <span className="text-zinc-400 truncate">Live DuckDuckGo search (no API key)</span>
+                            </div>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${isWebSearchEnabled ? 'bg-indigo-50 text-indigo-600' : 'text-zinc-400'}`}>
+                                {isWebSearchEnabled ? 'ON' : 'OFF'}
+                            </span>
                         </button>
 
                         <button

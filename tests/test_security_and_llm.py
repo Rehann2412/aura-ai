@@ -142,3 +142,19 @@ def test_server_uses_constant_time_auth_token_check():
     assert "hmac.compare_digest" in server_py
     assert "AURA_AUTH_TOKEN" in server_py
     assert 'host="127.0.0.1"' in server_py
+
+
+def test_web_search_parses_ddg_results_and_unwraps_redirects():
+    ws = _load_module("web_search_test", BACKEND_DIR / "web_search.py")
+    sample_html = '''
+    <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Faura">Aura <b>AI</b> Docs</a>
+    <a class="result__snippet">Local-first desktop AI companion for Windows.</a>
+    <a class="result__a" href="javascript:alert(1)">Bad Link</a>
+    '''
+    results = ws.parse_ddg_results(sample_html, max_results=5)
+    assert len(results) == 1
+    assert results[0]["url"] == "https://example.com/aura"
+    assert results[0]["title"] == "Aura AI Docs"
+    assert "Windows" in results[0]["snippet"]
+    ctx = ws.format_search_context("aura ai", results)
+    assert "[Aura AI Docs](https://example.com/aura)" in ctx

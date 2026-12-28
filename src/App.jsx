@@ -75,6 +75,7 @@ function App() {
     const [showBrowserWindow, setShowBrowserWindow] = useState(false);
     const [showSystemMonitor, setShowSystemMonitor] = useState(false);
     const [isScreenWatchEnabled, setIsScreenWatchEnabled] = useState(false);
+    const [isWebSearchEnabled, setIsWebSearchEnabled] = useState(false);
     const [isVoiceMode, setIsVoiceMode] = useState(false);
     const [isCompactMode, setIsCompactMode] = useState(false);
     const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -1550,6 +1551,7 @@ function App() {
                 text: promptText,
                 model: activeLocalModel !== 'auto' ? activeLocalModel : undefined,
                 include_screen: isScreenWatchEnabled,
+                web_search: isWebSearchEnabled,
                 window_title: selectedWindow || null,
                 attachments: attachments,
                 history: buildHistory(),
@@ -1577,6 +1579,7 @@ function App() {
             text: lastUser.text,
             model: activeLocalModel !== 'auto' ? activeLocalModel : undefined,
             include_screen: isScreenWatchEnabled,
+            web_search: isWebSearchEnabled,
             window_title: selectedWindow || null,
             history: buildHistory().slice(0, -1),
         });
@@ -2487,6 +2490,8 @@ function App() {
                             isMuted={isMuted}
                             isVideoOn={isVideoOn}
                             isScreenWatchEnabled={isScreenWatchEnabled}
+                            isWebSearchEnabled={isWebSearchEnabled}
+                            onToggleWebSearch={() => setIsWebSearchEnabled((v) => !v)}
                             selectedWindow={selectedWindow}
                             onSelectWindow={(title) => {
                                 setSelectedWindow(title);

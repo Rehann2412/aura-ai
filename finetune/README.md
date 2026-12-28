@@ -1,26 +1,31 @@
-# Fine-Tuning Aura AI (`Qwen2.5-3B-Instruct` -> Ollama)
+# Fine-Tuning Aura AI (`Qwen2.5-3B / 7B` -> Ollama)
 
-Train a custom Aura AI model on **free Google Colab T4 (16 GB VRAM)** and run it locally on your **RTX 3050 6GB**.
+Train a custom Aura AI model on **free Google Colab T4 (16 GB VRAM)** and run it locally via Ollama.
 
 ## Files
-- `aura_dataset.jsonl` – Starter dataset (English + Hinglish chat, coding/debugging, HTML preview, dynamic Aura identity, multi-turn examples).
-- `train_aura_qlora_colab.ipynb` – Ready-to-run Unsloth QLoRA (4-bit) Colab notebook.
-- `Modelfile` – Ollama config pointing to the exported `q4_k_m` GGUF.
+- `aura_dataset.jsonl` – Curated 65-example English + Hinglish starter dataset (chat, coding, debugging, HTML preview, dynamic identity).
+- `prepare_dataset.py` – Mixes curated Aura data with public Hugging Face instruction/coding datasets, deduplicates, and creates `aura_train.jsonl` + `aura_val.jsonl`.
+- `train_aura_qlora_colab.ipynb` – Quick starter notebook (`Qwen2.5-3B-Instruct`, LoRA `r=16`).
+- `train_aura_pro_colab.ipynb` – **Pro pipeline** (`3B` or `7B`, LoRA `r=32`, cosine LR schedule, validation loss tracking, 1,000+ examples).
+- `eval_aura.py` – Automated 8-check benchmark script against any local Ollama model.
+- `Modelfile` – Ollama config pointing to `./Qwen2.5-3B-Instruct.Q4_K_M.gguf` (note: local `*.gguf` files are gitignored).
 
-## 4-Step Guide
-
-1. **Open Google Colab** (`colab.research.google.com`) and upload `train_aura_qlora_colab.ipynb`.
-2. Switch runtime to **T4 GPU** (`Runtime -> Change runtime type -> T4 GPU`), then upload `aura_dataset.jsonl` into the Colab Files panel.
-3. Click **Runtime -> Run all**. It trains for 3 epochs, tests 3 prompts, and exports `aura-qwen2.5-3b-gguf/`.
-4. Download the `.gguf` file into this `finetune/` folder, rename it to `aura-qwen2.5-3b-q4_k_m.gguf`, and run:
+## Quick Starter Flow (Already Working: `aura-3b`)
 
 ```powershell
 cd finetune
 ollama create aura-3b -f Modelfile
-ollama run aura-3b "python list kya hai?"
+python eval_aura.py --model aura-3b
 ```
 
-Then select **`aura-3b`** from the model dropdown inside **Aura AI**.
+## Pro Fine-Tuning Flow (1,000+ Examples, 3B or 7B)
 
-## Tip for Stronger Results
-Expand `aura_dataset.jsonl` to **200–500 high-quality examples** (your own real Hinglish/English conversations, coding snippets, and preferred reply style) before running a full training pass.
+1. Open Google Colab (`colab.research.google.com`) and upload `train_aura_pro_colab.ipynb`.
+2. Switch runtime to **T4 GPU**.
+3. Upload `aura_dataset.jsonl` and `prepare_dataset.py` to the Colab Files panel.
+4. Pick `BASE_MODEL` (`3B` for fast 6 GB VRAM inference, or `7B` for stronger reasoning).
+5. Run all cells, download the exported `.gguf`, update `FROM ./<file>.gguf` in `Modelfile`, run `ollama create aura-pro -f Modelfile`, and benchmark with:
+
+```powershell
+python finetune/eval_aura.py --model aura-pro
+```
