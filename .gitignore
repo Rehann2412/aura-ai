@@ -43,3 +43,6 @@ ui inspiration/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local Model Weights
+*.gguf
