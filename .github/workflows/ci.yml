@@ -30,3 +30,7 @@ jobs:
           python-version: '3.11'
       - name: Compile Python backend modules
         run: python -m py_compile backend/*.py
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run security and regression tests
+        run: pytest tests/test_security_and_llm.py -v

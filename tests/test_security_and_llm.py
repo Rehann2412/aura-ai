@@ -1,0 +1,133 @@
+"""Security and regression tests for Aura AI desktop hardening and LLM prompt gating.
+
+Designed to run cleanly with standard pytest (no GPU, Ollama, or heavy native deps required).
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib.util
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BACKEND_DIR = ROOT / "backend"
+ELECTRON_DIR = ROOT / "electron"
+SRC_DIR = ROOT / "src"
+
+
+def _load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _extract_safe_project_path_func():
+    """Load _safe_project_path from backend/server.py without importing full server runtime."""
+    source = (BACKEND_DIR / "server.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    func_node = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_safe_project_path"
+    )
+    mod = ast.Module(body=[func_node], type_ignores=[])
+    namespace = {"Path": Path}
+    exec(compile(mod, str(BACKEND_DIR / "server.py"), "exec"), namespace)
+    return namespace["_safe_project_path"]
+
+
+def test_safe_project_path_blocks_traversal_and_invalid_names(tmp_path: Path):
+    safe_project_path = _extract_safe_project_path_func()
+    for bad in ("../etc", r"..\Windows", "a/b", "..", "", "foo\x00bar", "valid/../evil", ".hidden"):
+        name, resolved = safe_project_path(tmp_path, bad)
+        assert name is None and resolved is None, f"Should have rejected: {bad!r}"
+
+
+def test_safe_project_path_allows_valid_names(tmp_path: Path):
+    safe_project_path = _extract_safe_project_path_func()
+    for good in ("default", "my-project_1", "Client Work 2026"):
+        name, resolved = safe_project_path(tmp_path, good)
+        assert name == good
+        assert resolved is not None
+        assert resolved.is_relative_to(tmp_path.resolve())
+
+
+def test_document_parser_rejects_oversized_base64_attachment():
+    parser = _load_module("document_parser_test", BACKEND_DIR / "document_parser.py")
+    oversized = "A" * ((parser.MAX_ATTACHMENT_BYTES * 4 // 3) + 100)
+    result = parser.extract_attachment_text({"name": "huge.txt", "data_b64": oversized})
+    assert "exceeds 20 MB" in result
+
+
+def test_document_parser_allows_small_text_attachment():
+    import base64
+
+    parser = _load_module("document_parser_test", BACKEND_DIR / "document_parser.py")
+    payload = base64.b64encode(b"hello aura").decode("ascii")
+    result = parser.extract_attachment_text({"name": "note.txt", "data_b64": payload})
+    assert result == "hello aura"
+
+
+def test_creator_prompt_gating_regex():
+    source = (BACKEND_DIR / "local_llm_agent.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    assign = next(
+        node for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "_CREATOR_QUERY_RE" for t in node.targets)
+    )
+    namespace = {"re": re}
+    exec(compile(ast.Module(body=[assign], type_ignores=[]), "local_llm_agent.py", "exec"), namespace)
+    creator_re = namespace["_CREATOR_QUERY_RE"]
+
+    # Normal prompts must NOT trigger creator context injection
+    for normal in ("hii", "what is 2 + 2?", "python list kya hai?", "hindi me essay likho"):
+        assert creator_re.search(normal) is None, f"False positive on: {normal!r}"
+
+    # Creator questions MUST trigger creator context injection
+    for creator_q in ("who built you?", "tumko banaya kaun?", "how can I contribute?", "github link"):
+        assert creator_re.search(creator_q) is not None, f"Missed creator query: {creator_q!r}"
+
+
+def test_electron_security_hardening_settings():
+    main_js = (ELECTRON_DIR / "main.js").read_text(encoding="utf-8")
+    preload_js = (ELECTRON_DIR / "preload.js").read_text(encoding="utf-8")
+
+    assert "nodeIntegration: false" in main_js
+    assert "contextIsolation: true" in main_js
+    assert "sandbox: true" in main_js
+    assert "webSecurity: true" in main_js
+    assert "nodeIntegration: true" not in main_js
+    assert "contextIsolation: false" not in main_js
+    assert "will-navigate" in main_js
+    assert "AURA_AUTH_TOKEN" in main_js
+
+    assert "contextBridge.exposeInMainWorld('auraDesktop'" in preload_js
+    assert "SEND_CHANNELS" in preload_js
+    assert "INVOKE_CHANNELS" in preload_js
+
+
+def test_no_direct_electron_require_in_renderer_src():
+    offenders = []
+    for path in SRC_DIR.rglob("*"):
+        if path.suffix in {".js", ".jsx", ".ts", ".tsx"}:
+            text = path.read_text(encoding="utf-8")
+            if "require('electron')" in text or 'require("electron")' in text:
+                offenders.append(str(path.relative_to(ROOT)))
+    assert offenders == [], f"Direct Electron require found in renderer: {offenders}"
+
+
+def test_aura_core_enforces_workspace_confinement_and_blocks_env():
+    aura_core = (BACKEND_DIR / "aura_core.py").read_text(encoding="utf-8")
+    assert "is_relative_to(current_project_path)" in aura_core
+    assert "is_relative_to(project_root)" in aura_core
+    assert '.startswith(".env")' in aura_core
+
+
+def test_server_uses_constant_time_auth_token_check():
+    server_py = (BACKEND_DIR / "server.py").read_text(encoding="utf-8")
+    assert "hmac.compare_digest" in server_py
+    assert "AURA_AUTH_TOKEN" in server_py
+    assert 'host="127.0.0.1"' in server_py
