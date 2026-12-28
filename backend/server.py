@@ -1207,8 +1207,21 @@ async def get_slicer_profiles(sid):
 @sio.event
 async def control_kasa(sid, data):
     # data: { ip, action: "on"|"off"|"brightness"|"color", value: ... }
-    ip = data.get('ip')
-    action = data.get('action')
+    import ipaddress
+
+    ip = str((data or {}).get('ip') or '').strip()
+    action = str((data or {}).get('action') or '').strip().lower()
+    if action not in {"on", "off", "brightness", "color"}:
+        await sio.emit('error', {'msg': f"Invalid Kasa action: {action}"}, room=sid)
+        return
+    try:
+        ip_obj = ipaddress.ip_address(ip)
+        if not ip_obj.is_private:
+            await sio.emit('error', {'msg': "Only local/private LAN device IPs are allowed."}, room=sid)
+            return
+    except ValueError:
+        await sio.emit('error', {'msg': f"Invalid device IP address: {ip}"}, room=sid)
+        return
     print(f"Kasa Control: {ip} -> {action}")
     
     try:

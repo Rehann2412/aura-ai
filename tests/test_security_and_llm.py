@@ -264,3 +264,24 @@ def test_memory_manager_handles_english_and_hinglish_commands(tmp_path: Path):
 
     handled4, _ = mm.handle_memory_command("what is FastAPI?", path=store)
     assert handled4 is False
+
+
+def test_document_parser_docx_zip_bomb_guard():
+    parser = _load_module("document_parser_test", BACKEND_DIR / "document_parser.py")
+    assert hasattr(parser, "MAX_DOCX_UNCOMPRESSED_BYTES")
+    assert parser.MAX_DOCX_UNCOMPRESSED_BYTES <= 50 * 1024 * 1024
+    source = (BACKEND_DIR / "document_parser.py").read_text(encoding="utf-8")
+    assert "total_uncompressed > MAX_DOCX_UNCOMPRESSED_BYTES" in source
+
+
+def test_web_agent_blocks_unconfirmed_and_unsafe_schemes():
+    source = (BACKEND_DIR / "web_agent.py").read_text(encoding="utf-8")
+    assert "Auto-acknowledging to proceed" not in source
+    assert "Confirmation required:" in source
+    assert 'startswith(("http://", "https://"))' in source
+
+
+def test_server_control_kasa_validates_action_and_private_ip():
+    source = (BACKEND_DIR / "server.py").read_text(encoding="utf-8")
+    assert 'if action not in {"on", "off", "brightness", "color"}:' in source
+    assert "if not ip_obj.is_private:" in source

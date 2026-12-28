@@ -43,13 +43,13 @@ class WebAgent:
             print(f"[ACTION] Action: {fn_name} {args}")
 
             # --- SAFETY CHECK ---
-            requires_acknowledgement = False
             if "safety_decision" in args:
                  decision = args["safety_decision"]
                  if decision.get("decision") == "require_confirmation":
-                     print(f"   [SAFETY] Safety Alert: {decision.get('explanation')}")
-                     print("   -> Auto-acknowledging to proceed.")
-                     requires_acknowledgement = True
+                     reason = decision.get("explanation", "Action requires user confirmation.")
+                     print(f"   [SAFETY] Blocked action pending confirmation: {reason}")
+                     results.append((fn_name, {"blocked": True, "error": f"Confirmation required: {reason}"}))
+                     continue
 
             result_data = {}
             
@@ -58,7 +58,10 @@ class WebAgent:
                 if fn_name == "open_web_browser":
                     pass 
                 elif fn_name == "navigate":
-                    await self.page.goto(args["url"])
+                    target_url = str(args.get("url") or "").strip()
+                    if not target_url.lower().startswith(("http://", "https://")):
+                        raise ValueError(f"Blocked unsafe URL scheme: {target_url}")
+                    await self.page.goto(target_url)
                 elif fn_name == "go_back":
                     await self.page.go_back()
                 elif fn_name == "go_forward":

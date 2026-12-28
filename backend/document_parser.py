@@ -39,7 +39,17 @@ def _parse_pdf(raw: bytes) -> str:
         return "\n\n".join(pages) or "[PDF contained no selectable text]"
 
 
+MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024  # 50 MB zip-bomb cap
+
+
 def _parse_docx(raw: bytes) -> str:
+    import zipfile
+
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        total_uncompressed = sum(info.file_size for info in zf.infolist())
+        if total_uncompressed > MAX_DOCX_UNCOMPRESSED_BYTES:
+            return "[DOCX rejected: uncompressed content exceeds 50 MB safety limit]"
+
     import docx
     doc = docx.Document(io.BytesIO(raw))
     lines = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
