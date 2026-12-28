@@ -199,3 +199,17 @@ def test_skills_manager_resolves_slash_command_and_blocks_traversal():
 
     for bad in ("../etc/passwd", r"..\Windows", "a/b", "..", "", ".hidden", "foo\x00bar"):
         assert sm.load_skill(bad) is None, f"Should have rejected skill id: {bad!r}"
+
+
+def test_local_llm_merges_active_skill_into_single_system_message():
+    import sys
+
+    if str(BACKEND_DIR) not in sys.path:
+        sys.path.insert(0, str(BACKEND_DIR))
+    agent = _load_module("local_llm_agent_test", BACKEND_DIR / "local_llm_agent.py")
+    msgs = agent._build_messages("/system-architect design a todo app")
+    assert len(msgs) == 2, f"Expected 1 system + 1 user message, got {len(msgs)}"
+    assert msgs[0]["role"] == "system"
+    assert "[Active Skill: system-architect]" in msgs[0]["content"]
+    assert "Architecture Overview" in msgs[0]["content"]
+    assert msgs[1] == {"role": "user", "content": "design a todo app"}

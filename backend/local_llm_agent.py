@@ -159,16 +159,16 @@ def _build_messages(
     active_skill: str | None = None,
 ) -> list[dict[str, Any]]:
     effective_prompt, skill = resolve_skill_for_prompt(prompt, explicit_skill=active_skill)
-    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    # Merge all system instructions into a single system message so local models (e.g. Qwen2.5/Ollama)
+    # strictly follow active skills, identity facts, and web context instead of dropping extra system turns.
+    system_parts: list[str] = [SYSTEM_PROMPT]
     if skill:
-        messages.append({
-            "role": "system",
-            "content": f"[Active Skill: {skill['name']}]\n{skill['instructions']}",
-        })
+        system_parts.append(f"[Active Skill: {skill['name']}]\n{skill['instructions']}")
     if _CREATOR_QUERY_RE.search(effective_prompt or ""):
-        messages.append({"role": "system", "content": CREATOR_CONTEXT})
+        system_parts.append(CREATOR_CONTEXT)
     if web_context:
-        messages.append({"role": "system", "content": web_context})
+        system_parts.append(web_context)
+    messages: list[dict[str, Any]] = [{"role": "system", "content": "\n\n".join(system_parts)}]
     for item in (history or [])[-12:]:
         role = item.get("role")
         content = item.get("content")
