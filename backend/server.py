@@ -29,6 +29,7 @@ from authenticator import FaceAuthenticator
 from kasa_agent import KasaAgent
 from system_monitor import get_system_telemetry
 from local_llm_agent import capture_screen_base64, check_local_llm_health, list_open_windows, query_local_llm, stream_local_llm
+from skills_manager import list_skills as list_installed_skills
 from local_voice_agent import LocalVoiceAgent
 from project_manager import ProjectManager
 from printer_agent import PrinterAgent
@@ -717,10 +718,15 @@ async def stop_local_llm(sid, data=None):
     await sio.emit('local_stream_chunk', {"delta": "", "done": True}, room=sid)
 
 @sio.event
+async def list_skills(sid, data=None):
+    await sio.emit('skills_list', {"skills": list_installed_skills()}, room=sid)
+
+@sio.event
 async def user_input(sid, data):
     text = data.get('text')
     include_screen = bool(data.get('include_screen', False))
     web_search = bool(data.get('web_search', False))
+    active_skill = (data.get('active_skill') or '').strip() or None
     window_title = data.get('window_title')
     attachments = data.get('attachments') or []
     history = data.get('history') or []
@@ -732,7 +738,7 @@ async def user_input(sid, data):
     if (include_screen or has_image_att) and resolved_model and "vl" not in resolved_model.lower() and "llava" not in resolved_model.lower():
         # Auto-route vision/screen prompts to a vision-capable model
         resolved_model = "qwen2.5vl:3b"
-    print(f"[SERVER DEBUG] User input received: '{text}' (model={resolved_model}, use_local={use_local}, include_screen={include_screen}, web_search={web_search}, attachments={len(attachments)})")
+    print(f"[SERVER DEBUG] User input received: '{text}' (model={resolved_model}, use_local={use_local}, include_screen={include_screen}, web_search={web_search}, skill={active_skill}, attachments={len(attachments)})")
 
     if text and (use_local or attachments or not audio_loop or not getattr(audio_loop, 'session', None)):
         if not use_local and not attachments and (not audio_loop or not getattr(audio_loop, 'session', None)):
@@ -759,6 +765,7 @@ async def user_input(sid, data):
                     attachments=attachments,
                     history=history,
                     web_search=web_search,
+                    active_skill=active_skill,
                 ):
                     await sio.emit('local_stream_chunk', {"delta": delta, "done": False}, room=sid)
                 await sio.emit('local_stream_chunk', {"delta": "", "done": True}, room=sid)

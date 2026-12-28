@@ -382,6 +382,9 @@ const ChatModule = ({
     isScreenWatchEnabled,
     isWebSearchEnabled = false,
     onToggleWebSearch,
+    availableSkills = [],
+    activeSkill = '',
+    onSelectSkill,
     selectedWindow,
     onSelectWindow,
     openWindows = [],
@@ -495,8 +498,19 @@ const ChatModule = ({
     const composer = (
         <div ref={composerWrapperRef} className="w-full max-w-2xl relative">
             {/* Active Context Chips */}
-            {(isScreenWatchEnabled || isWebSearchEnabled || isLiveTalkEnabled || isSpeakEnabled) && (
+            {(isScreenWatchEnabled || isWebSearchEnabled || activeSkill || isLiveTalkEnabled || isSpeakEnabled) && (
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                    {activeSkill && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-[11px] font-medium">
+                            <Sparkles size={11} />
+                            <span>/{activeSkill}</span>
+                            {onSelectSkill && (
+                                <button type="button" onClick={() => onSelectSkill('')} className="text-amber-500 hover:text-amber-800 dark:hover:text-amber-200">
+                                    <X size={12} />
+                                </button>
+                            )}
+                        </div>
+                    )}
                     {isWebSearchEnabled && (
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[11px] font-medium">
                             <Globe size={11} />
@@ -891,6 +905,40 @@ const ChatModule = ({
                             <span className="font-medium text-zinc-800 dark:text-zinc-100">Smart Home</span>
                             <span className="text-zinc-400 truncate">Control Kasa smart devices</span>
                         </button>
+
+                        {availableSkills.length > 0 && (
+                            <>
+                                <div className="my-1.5 border-t border-zinc-100 dark:border-zinc-800" />
+                                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                                    Skills (or type /skill-name)
+                                </div>
+                                {availableSkills.map((sk) => {
+                                    const selected = activeSkill === sk.id;
+                                    return (
+                                        <button
+                                            key={sk.id}
+                                            type="button"
+                                            onClick={() => {
+                                                onSelectSkill && onSelectSkill(sk.id);
+                                                setShowToolsMenu(false);
+                                            }}
+                                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors ${
+                                                selected
+                                                    ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                                                    : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <Sparkles size={13} className="text-amber-500 shrink-0" />
+                                                <span className="font-medium truncate">/{sk.name}</span>
+                                                <span className="text-zinc-400 truncate">{sk.description}</span>
+                                            </div>
+                                            {selected && <Check size={13} className="shrink-0" />}
+                                        </button>
+                                    );
+                                })}
+                            </>
+                        )}
                     </div>
                 )}
 

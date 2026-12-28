@@ -76,6 +76,8 @@ function App() {
     const [showSystemMonitor, setShowSystemMonitor] = useState(false);
     const [isScreenWatchEnabled, setIsScreenWatchEnabled] = useState(false);
     const [isWebSearchEnabled, setIsWebSearchEnabled] = useState(false);
+    const [availableSkills, setAvailableSkills] = useState([]);
+    const [activeSkill, setActiveSkill] = useState('');
     const [isVoiceMode, setIsVoiceMode] = useState(false);
     const [isCompactMode, setIsCompactMode] = useState(false);
     const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -1552,6 +1554,7 @@ function App() {
                 model: activeLocalModel !== 'auto' ? activeLocalModel : undefined,
                 include_screen: isScreenWatchEnabled,
                 web_search: isWebSearchEnabled,
+                active_skill: activeSkill || undefined,
                 window_title: selectedWindow || null,
                 attachments: attachments,
                 history: buildHistory(),
@@ -1580,6 +1583,7 @@ function App() {
             model: activeLocalModel !== 'auto' ? activeLocalModel : undefined,
             include_screen: isScreenWatchEnabled,
             web_search: isWebSearchEnabled,
+            active_skill: activeSkill || undefined,
             window_title: selectedWindow || null,
             history: buildHistory().slice(0, -1),
         });
@@ -1906,13 +1910,23 @@ function App() {
 
     useEffect(() => {
         socket.emit('local_llm_status', {});
+        socket.emit('list_skills', {});
         const handleModelList = (res) => {
             if (res?.ok && Array.isArray(res.models) && res.models.length > 0) {
                 setAvailableModels(res.models);
             }
         };
+        const handleSkillsList = (res) => {
+            if (Array.isArray(res?.skills)) {
+                setAvailableSkills(res.skills);
+            }
+        };
         socket.on('local_llm_status', handleModelList);
-        return () => socket.off('local_llm_status', handleModelList);
+        socket.on('skills_list', handleSkillsList);
+        return () => {
+            socket.off('local_llm_status', handleModelList);
+            socket.off('skills_list', handleSkillsList);
+        };
     }, []);
 
     return (
@@ -2492,6 +2506,9 @@ function App() {
                             isScreenWatchEnabled={isScreenWatchEnabled}
                             isWebSearchEnabled={isWebSearchEnabled}
                             onToggleWebSearch={() => setIsWebSearchEnabled((v) => !v)}
+                            availableSkills={availableSkills}
+                            activeSkill={activeSkill}
+                            onSelectSkill={(id) => setActiveSkill((prev) => (prev === id ? '' : id))}
                             selectedWindow={selectedWindow}
                             onSelectWindow={(title) => {
                                 setSelectedWindow(title);

@@ -158,3 +158,34 @@ def test_web_search_parses_ddg_results_and_unwraps_redirects():
     assert "Windows" in results[0]["snippet"]
     ctx = ws.format_search_context("aura ai", results)
     assert "[Aura AI Docs](https://example.com/aura)" in ctx
+
+
+def test_skills_manager_lists_starter_skills():
+    sm = _load_module("skills_manager_test", BACKEND_DIR / "skills_manager.py")
+    skills = sm.list_skills()
+    ids = {s["id"] for s in skills}
+    expected = {"code-review", "debug-helper", "hinglish-writer", "study-tutor", "daily-planner"}
+    assert expected.issubset(ids), f"Missing starter skills: {expected - ids}"
+    for skill in skills:
+        assert skill["name"]
+        assert skill["description"]
+
+
+def test_skills_manager_resolves_slash_command_and_blocks_traversal():
+    sm = _load_module("skills_manager_test", BACKEND_DIR / "skills_manager.py")
+
+    cleaned, skill = sm.resolve_skill_for_prompt("/debug-helper fix this error")
+    assert cleaned == "fix this error"
+    assert skill is not None
+    assert skill["id"] == "debug-helper"
+    assert len(skill["instructions"]) > 20
+
+    cleaned_explicit, skill_explicit = sm.resolve_skill_for_prompt(
+        "plan my day", explicit_skill="daily-planner"
+    )
+    assert cleaned_explicit == "plan my day"
+    assert skill_explicit is not None
+    assert skill_explicit["id"] == "daily-planner"
+
+    for bad in ("../etc/passwd", r"..\Windows", "a/b", "..", "", ".hidden", "foo\x00bar"):
+        assert sm.load_skill(bad) is None, f"Should have rejected skill id: {bad!r}"

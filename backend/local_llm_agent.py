@@ -13,6 +13,7 @@ import mss
 from PIL import Image
 
 from document_parser import extract_attachment_text
+from skills_manager import resolve_skill_for_prompt
 from web_search import format_search_context, search_web_ddg
 
 
@@ -155,9 +156,16 @@ def _build_messages(
     attachments: list[dict[str, Any]] | None = None,
     history: list[dict[str, str]] | None = None,
     web_context: str | None = None,
+    active_skill: str | None = None,
 ) -> list[dict[str, Any]]:
+    effective_prompt, skill = resolve_skill_for_prompt(prompt, explicit_skill=active_skill)
     messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
-    if _CREATOR_QUERY_RE.search(prompt or ""):
+    if skill:
+        messages.append({
+            "role": "system",
+            "content": f"[Active Skill: {skill['name']}]\n{skill['instructions']}",
+        })
+    if _CREATOR_QUERY_RE.search(effective_prompt or ""):
         messages.append({"role": "system", "content": CREATOR_CONTEXT})
     if web_context:
         messages.append({"role": "system", "content": web_context})
@@ -167,7 +175,7 @@ def _build_messages(
         if role in {"user", "assistant"} and content:
             messages.append({"role": role, "content": content})
 
-    text_sections = [prompt]
+    text_sections = [effective_prompt]
     image_urls: list[str] = []
 
     if include_screen:
@@ -238,8 +246,9 @@ async def query_local_llm(
     attachments: list[dict[str, Any]] | None = None,
     history: list[dict[str, str]] | None = None,
     web_search: bool = False,
+    active_skill: str | None = None,
 ) -> dict[str, Any]:
-    """Send chat completion (with optional screen/window capture, web search, history, and file attachments)."""
+    """Send chat completion (with optional screen/window capture, web search, skill, history, and file attachments)."""
     resolved_url = _resolve_base_url(base_url)
     resolved_model = model or os.getenv("LOCAL_LLM_MODEL") or "qwen2.5vl:3b"
     web_context = None
@@ -249,7 +258,15 @@ async def query_local_llm(
             web_context = format_search_context(prompt, search_results)
         except Exception as exc:
             web_context = f"[Web Search unavailable: {exc}]"
-    messages = _build_messages(prompt, include_screen, window_title, attachments, history, web_context=web_context)
+    messages = _build_messages(
+        prompt,
+        include_screen,
+        window_title,
+        attachments,
+        history,
+        web_context=web_context,
+        active_skill=active_skill,
+    )
 
     try:
         timeout = aiohttp.ClientTimeout(total=180)
@@ -299,6 +316,7 @@ async def stream_local_llm(
     attachments: list[dict[str, Any]] | None = None,
     history: list[dict[str, str]] | None = None,
     web_search: bool = False,
+    active_skill: str | None = None,
 ):
     """Yield SSE delta tokens from Ollama native /api/chat or OpenAI-compatible local LLM endpoint."""
     import json
@@ -312,7 +330,15 @@ async def stream_local_llm(
             web_context = format_search_context(prompt, search_results)
         except Exception as exc:
             web_context = f"[Web Search unavailable: {exc}]"
-    messages = _build_messages(prompt, include_screen, window_title, attachments, history, web_context=web_context)
+    messages = _build_messages(
+        prompt,
+        include_screen,
+        window_title,
+        attachments,
+        history,
+        web_context=web_context,
+        active_skill=active_skill,
+    )
 
     timeout = aiohttp.ClientTimeout(total=180)
     async with aiohttp.ClientSession(timeout=timeout) as session:
