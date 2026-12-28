@@ -201,8 +201,15 @@ def test_skills_manager_resolves_slash_command_and_blocks_traversal():
         assert sm.load_skill(bad) is None, f"Should have rejected skill id: {bad!r}"
 
 
-def test_local_llm_merges_active_skill_into_single_system_message():
+def test_local_llm_merges_active_skill_into_single_system_message(monkeypatch):
     import sys
+    import types
+
+    for mod_name in ("aiohttp", "mss", "PIL", "PIL.Image"):
+        if mod_name not in sys.modules:
+            monkeypatch.setitem(sys.modules, mod_name, types.ModuleType(mod_name))
+    if not hasattr(sys.modules["PIL"], "Image"):
+        monkeypatch.setattr(sys.modules["PIL"], "Image", sys.modules["PIL.Image"], raising=False)
 
     if str(BACKEND_DIR) not in sys.path:
         sys.path.insert(0, str(BACKEND_DIR))
