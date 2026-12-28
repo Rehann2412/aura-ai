@@ -533,6 +533,70 @@ const ChatModule = ({
 
     const composer = (
         <div ref={composerWrapperRef} className="w-full max-w-2xl relative">
+            {/* Slash-Command Skill Autocomplete Popup (anchored above chips & attachments) */}
+            {showSlashMenu && (
+                <div
+                    role="listbox"
+                    aria-label="Aura AI Skills"
+                    className="absolute left-0 right-0 bottom-full mb-2 z-50 rounded-2xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-zinc-900 shadow-[0_12px_32px_rgba(0,0,0,0.12)] overflow-hidden"
+                >
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900">
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                            <Sparkles size={12} className="text-amber-500" />
+                            Skills — kya karwana hai?
+                        </span>
+                        <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                            ↑↓ · Enter · Esc
+                        </span>
+                    </div>
+                    <div className="max-h-60 overflow-y-auto py-1">
+                        {filteredSlashSkills.map((sk, idx) => {
+                            const isHighlighted = idx === slashActiveIdx;
+                            const isSelected = activeSkill === sk.id;
+                            return (
+                                <button
+                                    key={sk.id}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={isHighlighted}
+                                    onMouseEnter={() => setSlashActiveIdx(idx)}
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        handleSelectSlashSkill(sk.id);
+                                    }}
+                                    className={`w-full text-left px-3 py-2 flex items-start justify-between gap-3 transition-colors ${
+                                        isHighlighted
+                                            ? 'bg-sky-50 dark:bg-sky-950/50'
+                                            : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/70'
+                                    }`}
+                                >
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                                                /{sk.id}
+                                            </span>
+                                            {isSelected && (
+                                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 font-medium">
+                                                    Active
+                                                </span>
+                                            )}
+                                        </div>
+                                        {sk.description && (
+                                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                                {sk.description}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <span className={`text-[10px] shrink-0 mt-0.5 ${isHighlighted ? 'text-sky-600 dark:text-sky-400 font-medium' : 'text-zinc-400'}`}>
+                                        Use
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
             {/* Active Context Chips */}
             {(isScreenWatchEnabled || isWebSearchEnabled || activeSkill || isLiveTalkEnabled || isSpeakEnabled) && (
                 <div className="flex flex-wrap items-center gap-1.5 mb-2">
@@ -646,70 +710,6 @@ const ChatModule = ({
 
             {/* ChatGPT-Style Single-Row Pill Composer (SS 2 & SS 3) */}
             <div className="relative">
-                {/* Slash-Command Skill Autocomplete Popup */}
-                {showSlashMenu && (
-                    <div
-                        role="listbox"
-                        aria-label="Aura AI Skills"
-                        className="absolute left-0 right-0 bottom-full mb-2 z-50 rounded-2xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-zinc-900 shadow-[0_12px_32px_rgba(0,0,0,0.12)] overflow-hidden"
-                    >
-                        <div className="flex items-center justify-between px-3 py-2 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-900">
-                            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                                <Sparkles size={12} className="text-amber-500" />
-                                Skills — kya karwana hai?
-                            </span>
-                            <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
-                                ↑↓ · Enter · Esc
-                            </span>
-                        </div>
-                        <div className="max-h-60 overflow-y-auto py-1">
-                            {filteredSlashSkills.map((sk, idx) => {
-                                const isHighlighted = idx === slashActiveIdx;
-                                const isSelected = activeSkill === sk.id;
-                                return (
-                                    <button
-                                        key={sk.id}
-                                        type="button"
-                                        role="option"
-                                        aria-selected={isHighlighted}
-                                        onMouseEnter={() => setSlashActiveIdx(idx)}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            handleSelectSlashSkill(sk.id);
-                                        }}
-                                        className={`w-full text-left px-3 py-2 flex items-start justify-between gap-3 transition-colors ${
-                                            isHighlighted
-                                                ? 'bg-sky-50 dark:bg-sky-950/50'
-                                                : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/70'
-                                        }`}
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-mono font-semibold text-zinc-900 dark:text-zinc-100">
-                                                    /{sk.id}
-                                                </span>
-                                                {isSelected && (
-                                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 font-medium">
-                                                        Active
-                                                    </span>
-                                                )}
-                                            </div>
-                                            {sk.description && (
-                                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                                                    {sk.description}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <span className={`text-[10px] shrink-0 mt-0.5 ${isHighlighted ? 'text-sky-600 dark:text-sky-400 font-medium' : 'text-zinc-400'}`}>
-                                            Use
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
                 <input
                     ref={fileInputRef}
                     type="file"

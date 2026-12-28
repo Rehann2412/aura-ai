@@ -213,3 +213,54 @@ def test_local_llm_merges_active_skill_into_single_system_message():
     assert "[Active Skill: system-architect]" in msgs[0]["content"]
     assert "Architecture Overview" in msgs[0]["content"]
     assert msgs[1] == {"role": "user", "content": "design a todo app"}
+
+
+def test_memory_manager_crud_dedup_and_secret_rejection(tmp_path: Path):
+    mm = _load_module("memory_manager_test", BACKEND_DIR / "memory_manager.py")
+    store = tmp_path / "memory_store.json"
+
+    entry = mm.add_memory("Mera naam Rehan hai", path=store)
+    dup = mm.add_memory("mera naam rehan hai", path=store)
+    assert dup["id"] == entry["id"]
+    assert len(mm.list_memories(path=store)) == 1
+
+    mm.add_memory("I prefer FastAPI and React", path=store)
+    block = mm.format_memories_for_prompt(path=store)
+    assert "[User Memory" in block
+    assert "Rehan" in block
+    assert "FastAPI" in block
+
+    # Secret patterns must be refused
+    for bad in ("api_key=sk-1234567890abcdef", "sk-abcdefghijklmnop", "ghp_1234567890abcdef1234", "password=hunter2"):
+        try:
+            mm.add_memory(bad, path=store)
+            assert False, f"Should have rejected secret: {bad!r}"
+        except ValueError:
+            pass
+
+    assert mm.delete_memory(entry["id"], path=store) is True
+    assert len(mm.list_memories(path=store)) == 1
+    assert mm.clear_memories(path=store) == 1
+    assert mm.list_memories(path=store) == []
+
+
+def test_memory_manager_handles_english_and_hinglish_commands(tmp_path: Path):
+    mm = _load_module("memory_manager_test", BACKEND_DIR / "memory_manager.py")
+    store = tmp_path / "memory_store.json"
+
+    handled, reply = mm.handle_memory_command("yaad rakho mera favorite editor VS Code hai", path=store)
+    assert handled is True
+    assert "VS Code" in reply
+
+    handled2, reply2 = mm.handle_memory_command("Remember I use Windows 11", path=store)
+    assert handled2 is True
+    assert "Windows 11" in reply2
+    assert len(mm.list_memories(path=store)) == 2
+
+    handled3, reply3 = mm.handle_memory_command("bhool jao VS Code", path=store)
+    assert handled3 is True
+    assert "Removed 1" in reply3
+    assert len(mm.list_memories(path=store)) == 1
+
+    handled4, _ = mm.handle_memory_command("what is FastAPI?", path=store)
+    assert handled4 is False

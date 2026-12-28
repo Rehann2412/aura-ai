@@ -192,12 +192,23 @@ const SettingsWindow = ({
     const [localLlmHealth, setLocalLlmHealth] = useState(null);
     const [uploadedFileName, setUploadedFileName] = useState('');
     const [clearedNotice, setClearedNotice] = useState(false);
+    const [memories, setMemories] = useState([]);
+    const [newMemoryText, setNewMemoryText] = useState('');
+    const [memoryError, setMemoryError] = useState('');
 
     useEffect(() => {
         socket.emit('get_settings');
         socket.emit('local_llm_status', { base_url: localLlmUrl });
+        socket.emit('list_memories', {});
 
         const handleHealth = (res) => setLocalLlmHealth(res);
+        const handleMemoriesList = (res) => {
+            if (Array.isArray(res?.memories)) setMemories(res.memories);
+            setMemoryError('');
+        };
+        const handleMemoriesError = (res) => {
+            setMemoryError(res?.error || 'Could not save memory.');
+        };
         const handleSettings = (settings) => {
             if (!settings) return;
             if (settings.tool_permissions) setPermissions(settings.tool_permissions);
@@ -214,9 +225,13 @@ const SettingsWindow = ({
 
         socket.on('local_llm_status', handleHealth);
         socket.on('settings', handleSettings);
+        socket.on('memories_list', handleMemoriesList);
+        socket.on('memories_error', handleMemoriesError);
         return () => {
             socket.off('settings', handleSettings);
             socket.off('local_llm_status', handleHealth);
+            socket.off('memories_list', handleMemoriesList);
+            socket.off('memories_error', handleMemoriesError);
         };
     }, [socket]);
 
@@ -868,6 +883,102 @@ const SettingsWindow = ({
                                         <Trash2 size={13} />
                                         <span>Clear pins</span>
                                     </button>
+                                </div>
+                            </div>
+
+                            {/* Local Persistent Memory Manager */}
+                            <div className="mt-7">
+                                <div className="flex items-center justify-between mb-2">
+                                    <div>
+                                        <h2 className="text-sm font-semibold">Saved Memories (Local)</h2>
+                                        <p className={`text-xs mt-0.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                                            Stored offline in <code className="font-mono text-[11px]">backend/memory_store.json</code>. Tip: chat me <code className="font-mono text-[11px]">remember ...</code> ya <code className="font-mono text-[11px]">yaad rakho ...</code> bolkar bhi save kar sakte ho.
+                                        </p>
+                                    </div>
+                                    {memories.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => socket.emit('clear_memories', {})}
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition-colors shrink-0"
+                                        >
+                                            <Trash2 size={12} />
+                                            <span>Clear all</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        const trimmed = newMemoryText.trim();
+                                        if (!trimmed) return;
+                                        socket.emit('add_memory', { text: trimmed });
+                                        setNewMemoryText('');
+                                    }}
+                                    className="flex items-center gap-2 mt-3"
+                                >
+                                    <input
+                                        type="text"
+                                        value={newMemoryText}
+                                        onChange={(e) => {
+                                            setNewMemoryText(e.target.value);
+                                            if (memoryError) setMemoryError('');
+                                        }}
+                                        placeholder="e.g. Mera naam Rehan hai, main FastAPI + React use karta hoon"
+                                        className={`flex-1 min-w-0 px-3 py-2 rounded-lg border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/40 ${
+                                            isDark
+                                                ? 'bg-zinc-900 border-zinc-700 text-zinc-100 placeholder-zinc-500'
+                                                : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400'
+                                        }`}
+                                    />
+                                    <button
+                                        type="submit"
+                                        className="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition-colors shrink-0"
+                                    >
+                                        Save
+                                    </button>
+                                </form>
+
+                                {memoryError && (
+                                    <p className="text-xs text-red-500 mt-1.5">{memoryError}</p>
+                                )}
+
+                                <div className={`mt-3 rounded-xl border divide-y max-h-56 overflow-y-auto ${
+                                    isDark
+                                        ? 'border-zinc-800 divide-zinc-800 bg-zinc-900/40'
+                                        : 'border-slate-200 divide-slate-200 bg-slate-50/40'
+                                }`}>
+                                    {memories.length === 0 ? (
+                                        <div className={`px-3.5 py-4 text-xs ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                                            No saved memories yet.
+                                        </div>
+                                    ) : (
+                                        memories.map((mem) => (
+                                            <div key={mem.id} className="flex items-start justify-between gap-3 px-3.5 py-2.5">
+                                                <div className="min-w-0">
+                                                    <p className="text-xs leading-relaxed break-words">{mem.text}</p>
+                                                    {mem.created_at && (
+                                                        <p className={`text-[10px] mt-0.5 ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                                                            {mem.created_at.replace('T', ' ').replace('+00:00', ' UTC')}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => socket.emit('delete_memory', { id: mem.id })}
+                                                    title="Delete memory"
+                                                    aria-label="Delete memory"
+                                                    className={`p-1 rounded-md transition-colors shrink-0 ${
+                                                        isDark
+                                                            ? 'text-zinc-500 hover:text-red-400 hover:bg-zinc-800'
+                                                            : 'text-slate-400 hover:text-red-600 hover:bg-red-50'
+                                                    }`}
+                                                >
+                                                    <Trash2 size={13} />
+                                                </button>
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
                             </div>
                         </div>

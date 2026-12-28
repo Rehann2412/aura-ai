@@ -10,6 +10,8 @@ env/
 # Aura AI Specific Local Data
 backend/reference.jpg
 backend/settings.json
+backend/memory_store.json
+backend/memory_store.json.tmp
 backend/last_cad_generation.json
 long_term_memory/
 projects/

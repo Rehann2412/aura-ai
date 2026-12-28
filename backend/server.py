@@ -30,6 +30,13 @@ from kasa_agent import KasaAgent
 from system_monitor import get_system_telemetry
 from local_llm_agent import capture_screen_base64, check_local_llm_health, list_open_windows, query_local_llm, stream_local_llm
 from skills_manager import list_skills as list_installed_skills
+from memory_manager import (
+    add_memory as save_user_memory,
+    clear_memories as clear_user_memories,
+    delete_memory as delete_user_memory,
+    handle_memory_command,
+    list_memories as list_user_memories,
+)
 from local_voice_agent import LocalVoiceAgent
 from project_manager import ProjectManager
 from printer_agent import PrinterAgent
@@ -722,6 +729,30 @@ async def list_skills(sid, data=None):
     await sio.emit('skills_list', {"skills": list_installed_skills()}, room=sid)
 
 @sio.event
+async def list_memories(sid, data=None):
+    await sio.emit('memories_list', {"memories": list_user_memories()}, room=sid)
+
+@sio.event
+async def add_memory(sid, data):
+    raw_text = (data or {}).get('text', '')
+    try:
+        save_user_memory(raw_text)
+        await sio.emit('memories_list', {"memories": list_user_memories()}, room=sid)
+    except ValueError as exc:
+        await sio.emit('memories_error', {"error": str(exc)}, room=sid)
+
+@sio.event
+async def delete_memory(sid, data):
+    memory_id = (data or {}).get('id', '')
+    delete_user_memory(memory_id)
+    await sio.emit('memories_list', {"memories": list_user_memories()}, room=sid)
+
+@sio.event
+async def clear_memories(sid, data=None):
+    clear_user_memories()
+    await sio.emit('memories_list', {"memories": list_user_memories()}, room=sid)
+
+@sio.event
 async def user_input(sid, data):
     text = data.get('text')
     include_screen = bool(data.get('include_screen', False))
@@ -730,6 +761,15 @@ async def user_input(sid, data):
     window_title = data.get('window_title')
     attachments = data.get('attachments') or []
     history = data.get('history') or []
+
+    # Handle explicit local memory commands ('remember ...', 'yaad rakho ...', 'forget ...', 'bhool jao ...')
+    if text and not attachments and not include_screen:
+        handled, reply_msg = handle_memory_command(text)
+        if handled:
+            await sio.emit('memories_list', {"memories": list_user_memories()}, room=sid)
+            await sio.emit('local_stream_chunk', {"delta": reply_msg, "done": False}, room=sid)
+            await sio.emit('local_stream_chunk', {"delta": "", "done": True}, room=sid)
+            return
     local_cfg = SETTINGS.get("local_llm", {})
     use_local = bool(data.get('use_local_llm', False) or local_cfg.get("enabled", False))
     requested_model = (data.get('model') or '').strip()

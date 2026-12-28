@@ -13,6 +13,7 @@ import mss
 from PIL import Image
 
 from document_parser import extract_attachment_text
+from memory_manager import format_memories_for_prompt
 from skills_manager import resolve_skill_for_prompt
 from web_search import format_search_context, search_web_ddg
 
@@ -164,6 +165,9 @@ def _build_messages(
     system_parts: list[str] = [SYSTEM_PROMPT]
     if skill:
         system_parts.append(f"[Active Skill: {skill['name']}]\n{skill['instructions']}")
+    memory_block = format_memories_for_prompt()
+    if memory_block:
+        system_parts.append(memory_block)
     if _CREATOR_QUERY_RE.search(effective_prompt or ""):
         system_parts.append(CREATOR_CONTEXT)
     if web_context:
