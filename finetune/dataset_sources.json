@@ -1,0 +1,65 @@
+{
+  "description": "Curated public open-source Hugging Face datasets for Aura AI Pro fine-tuning.",
+  "recommended_mix": {
+    "curated_aura_identity_and_style": "upsample 3x from finetune/aura_dataset.jsonl",
+    "hinglish_conversation": "40-50% of external pool",
+    "coding_and_debugging": "30% of external pool",
+    "tool_calling": "20% of external pool"
+  },
+  "sources": [
+    {
+      "name": "Sujalvc/hinglish-instruct-dataset",
+      "category": "hinglish",
+      "approx_rows": 10378,
+      "license_note": "Verify HF dataset card before commercial redistribution"
+    },
+    {
+      "name": "prakharb01/Synthetic-Hinglish-Finetuning-Dataset",
+      "category": "hinglish",
+      "approx_rows": 3577,
+      "license_note": "Apache-2.0"
+    },
+    {
+      "name": "Abhishekcr448/Hinglish-Everyday-Conversations-1M",
+      "category": "hinglish",
+      "approx_rows": 1000000,
+      "license_note": "MIT"
+    },
+    {
+      "name": "iamtarun/python_code_instructions_18k_alpaca",
+      "category": "coding",
+      "approx_rows": 18000,
+      "license_note": "Verify HF dataset card"
+    },
+    {
+      "name": "ise-uiuc/Magicoder-Evol-Instruct-110K",
+      "category": "coding",
+      "approx_rows": 110000,
+      "license_note": "Verify HF dataset card"
+    },
+    {
+      "name": "codefuse-ai/CodeExercise-Python-27k",
+      "category": "coding",
+      "approx_rows": 27000,
+      "license_note": "Verify HF dataset card"
+    },
+    {
+      "name": "bigcode/commitpackft",
+      "category": "coding_diffs",
+      "approx_rows": 700000,
+      "license_note": "Verify HF dataset card"
+    },
+    {
+      "name": "Salesforce/xLAM-Function-Calling-60k",
+      "category": "tool_calling",
+      "approx_rows": 60000,
+      "license_note": "Verify HF dataset card (gated/check terms)"
+    },
+    {
+      "name": "glaiveai/glaive-function-calling-v2",
+      "category": "tool_calling",
+      "approx_rows": 113000,
+      "license_note": "Apache-2.0"
+    }
+  ]
+}
