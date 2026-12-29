@@ -83,25 +83,26 @@ class FaceAuthenticator:
             print(f"[AUTH] [ERR] Landmark extraction failed: {e}")
             return None
 
-    def _compare_landmarks(self, landmarks1, landmarks2, threshold=0.15):
+    def _compare_landmarks(self, landmarks1, landmarks2, threshold=0.04):
         """
-        Compare two landmark vectors using cosine similarity.
+        Compare two face landmark vectors using centroid-centered, scale-normalized cosine similarity.
         Returns True if similarity is above (1 - threshold).
         """
         if landmarks1 is None or landmarks2 is None:
             return False
-        
-        # Normalize vectors
-        norm1 = np.linalg.norm(landmarks1)
-        norm2 = np.linalg.norm(landmarks2)
-        
+
+        # Center and normalize per-face geometry so position/distance in frame doesn't inflate similarity
+        pts1 = landmarks1.reshape(-1, 3)
+        pts2 = landmarks2.reshape(-1, 3)
+        vec1 = (pts1 - np.mean(pts1, axis=0)).flatten()
+        vec2 = (pts2 - np.mean(pts2, axis=0)).flatten()
+
+        norm1 = np.linalg.norm(vec1)
+        norm2 = np.linalg.norm(vec2)
         if norm1 == 0 or norm2 == 0:
             return False
-        
-        # Cosine similarity
-        similarity = np.dot(landmarks1, landmarks2) / (norm1 * norm2)
-        
-        # Threshold check (similarity should be close to 1 for a match)
+
+        similarity = float(np.dot(vec1, vec2) / (norm1 * norm2))
         is_match = similarity > (1 - threshold)
         if is_match:
             print(f"[AUTH] Face match! Similarity: {similarity:.4f}")
@@ -186,7 +187,10 @@ class FaceAuthenticator:
              return
 
         process_this_frame = True
-        
+        consecutive_matches = 0
+        required_matches = 5
+        prev_landmarks = None
+
         while self.running and not self.authenticated:
             ret, frame = video_capture.read()
             if not ret:
@@ -201,12 +205,22 @@ class FaceAuthenticator:
                 current_landmarks = self._extract_landmarks(rgb_frame)
                 
                 if self._compare_landmarks(self.reference_landmarks, current_landmarks):
-                    self.authenticated = True
-                    print("[AUTH] [OPEN] FACE RECOGNIZED! Access Granted.")
-                    if self.on_status_change:
-                        asyncio.run_coroutine_threadsafe(self.on_status_change(True), loop)
-                    self.running = False
-                    break
+                    # Basic liveness/anti-static-frame guard: require slight frame-to-frame micro-motion
+                    if prev_landmarks is not None and np.allclose(current_landmarks, prev_landmarks, atol=1e-6):
+                        consecutive_matches = 0
+                    else:
+                        consecutive_matches += 1
+                    prev_landmarks = current_landmarks
+                    if consecutive_matches >= required_matches:
+                        self.authenticated = True
+                        print("[AUTH] [OPEN] FACE RECOGNIZED! Access Granted.")
+                        if self.on_status_change:
+                            asyncio.run_coroutine_threadsafe(self.on_status_change(True), loop)
+                        self.running = False
+                        break
+                else:
+                    consecutive_matches = 0
+                    prev_landmarks = None
 
             process_this_frame = not process_this_frame
 

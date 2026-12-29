@@ -206,9 +206,9 @@ app.whenReady().then(() => {
         if (mainWindow) mainWindow.close();
     });
 
-    checkBackendPort(8000).then((isTaken) => {
-        if (isTaken) {
-            console.log('Port 8000 is taken. Assuming backend is already running manually.');
+    checkBackendPort(8000).then((isAuraBackend) => {
+        if (isAuraBackend && !app.isPackaged) {
+            console.log('Verified Aura AI backend already running on 127.0.0.1:8000 (dev mode).');
             waitForBackend().then(createWindow);
         } else {
             startPythonBackend();
@@ -228,7 +228,23 @@ function checkBackendPort(port) {
     return new Promise((resolve) => {
         const http = require('http');
         const req = http.get(`http://127.0.0.1:${port}/status`, (res) => {
-            resolve(res.statusCode === 200);
+            if (res.statusCode !== 200) {
+                res.resume();
+                resolve(false);
+                return;
+            }
+            let body = '';
+            res.on('data', (chunk) => {
+                if (body.length < 4096) body += chunk;
+            });
+            res.on('end', () => {
+                try {
+                    const parsed = JSON.parse(body);
+                    resolve(parsed && parsed.service === 'Aura AI Backend');
+                } catch {
+                    resolve(false);
+                }
+            });
         });
         req.on('error', () => {
             resolve(false);

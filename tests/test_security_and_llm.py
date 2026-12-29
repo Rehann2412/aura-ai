@@ -292,3 +292,17 @@ def test_server_control_kasa_validates_action_and_private_ip():
     source = (BACKEND_DIR / "server.py").read_text(encoding="utf-8")
     assert 'if action not in {"on", "off", "brightness", "color"}:' in source
     assert "if not ip_obj.is_private:" in source
+
+
+def test_authenticator_centered_strict_threshold_and_consecutive_liveness():
+    source = (BACKEND_DIR / "authenticator.py").read_text(encoding="utf-8")
+    assert "threshold=0.04" in source
+    assert "np.mean(pts1, axis=0)" in source
+    assert "required_matches = 5" in source
+    assert "np.allclose(current_landmarks, prev_landmarks" in source
+
+
+def test_electron_verifies_aura_backend_identity_before_reuse():
+    main_js = (ELECTRON_DIR / "main.js").read_text(encoding="utf-8")
+    assert "parsed.service === 'Aura AI Backend'" in main_js
+    assert "isAuraBackend && !app.isPackaged" in main_js
