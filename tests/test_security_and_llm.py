@@ -144,7 +144,13 @@ def test_server_uses_constant_time_auth_token_check():
     assert 'host="127.0.0.1"' in server_py
 
 
-def test_web_search_parses_ddg_results_and_unwraps_redirects():
+def test_web_search_parses_ddg_results_and_unwraps_redirects(monkeypatch):
+    import sys
+    import types
+
+    if "aiohttp" not in sys.modules:
+        monkeypatch.setitem(sys.modules, "aiohttp", types.ModuleType("aiohttp"))
+
     ws = _load_module("web_search_test", BACKEND_DIR / "web_search.py")
     sample_html = '''
     <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Faura">Aura <b>AI</b> Docs</a>
