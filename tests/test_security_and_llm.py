@@ -312,3 +312,25 @@ def test_electron_verifies_aura_backend_identity_before_reuse():
     main_js = (ELECTRON_DIR / "main.js").read_text(encoding="utf-8")
     assert "parsed.service === 'Aura AI Backend'" in main_js
     assert "isAuraBackend && !app.isPackaged" in main_js
+
+
+def test_local_voice_agent_tinyasr_optional_and_safe_fallback(monkeypatch):
+    import sys
+    import types
+
+    for mod_name in ("numpy", "pyaudio"):
+        if mod_name not in sys.modules:
+            monkeypatch.setitem(sys.modules, mod_name, types.ModuleType(mod_name))
+
+    lva = _load_module("local_voice_agent_test", BACKEND_DIR / "local_voice_agent.py")
+    agent = lva.LocalVoiceAgent(engine="faster-whisper", language="en")
+    assert agent.get_status()["effective_engine"] == "faster-whisper"
+
+    status = agent.configure(engine="tinyasr", language="hi")
+    assert status["engine"] == "tinyasr"
+    assert status["language"] == "hi"
+    if not status["tinyasr_available"]:
+        assert status["fallback_active"] is True
+        assert status["effective_engine"] == "faster-whisper"
+    else:
+        assert status["effective_engine"] == "tinyasr"

@@ -1295,12 +1295,34 @@ async def update_settings(sid, data):
             SETTINGS["local_llm"]["model"] = incoming["model"].strip()
             print(f"[SERVER] Local LLM model set to: {SETTINGS['local_llm']['model']}")
 
+    if "voice_stt" in data and isinstance(data["voice_stt"], dict):
+        if "voice_stt" not in SETTINGS or not isinstance(SETTINGS["voice_stt"], dict):
+            SETTINGS["voice_stt"] = {}
+        incoming_stt = data["voice_stt"]
+        if "engine" in incoming_stt:
+            SETTINGS["voice_stt"]["engine"] = str(incoming_stt["engine"]).strip().lower()
+        if "language" in incoming_stt:
+            SETTINGS["voice_stt"]["language"] = str(incoming_stt["language"]).strip().lower()
+        status = live_voice_agent.configure(
+            engine=SETTINGS["voice_stt"].get("engine"),
+            language=SETTINGS["voice_stt"].get("language"),
+        )
+        print(f"[SERVER] Voice STT configured: {status}")
+        await sio.emit('voice_stt_status', status)
+
     save_settings()
     # Broadcast new full settings
     await sio.emit('settings', SETTINGS)
 
 
 # Deprecated/Mapped for compatibility if frontend still uses specific events
+@sio.event
+async def get_voice_stt_status(sid, data=None):
+    stt_cfg = SETTINGS.get("voice_stt", {})
+    if isinstance(stt_cfg, dict) and stt_cfg:
+        live_voice_agent.configure(engine=stt_cfg.get("engine"), language=stt_cfg.get("language"))
+    await sio.emit('voice_stt_status', live_voice_agent.get_status(), room=sid)
+
 @sio.event
 async def get_tool_permissions(sid):
     await sio.emit('tool_permissions', SETTINGS["tool_permissions"])
