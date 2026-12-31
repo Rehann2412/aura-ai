@@ -195,13 +195,23 @@ const SettingsWindow = ({
     const [memories, setMemories] = useState([]);
     const [newMemoryText, setNewMemoryText] = useState('');
     const [memoryError, setMemoryError] = useState('');
+    const [sttEngine, setSttEngine] = useState('faster-whisper');
+    const [sttLanguage, setSttLanguage] = useState('en');
+    const [sttStatus, setSttStatus] = useState(null);
 
     useEffect(() => {
         socket.emit('get_settings');
         socket.emit('local_llm_status', { base_url: localLlmUrl });
         socket.emit('list_memories', {});
+        socket.emit('get_voice_stt_status', {});
 
         const handleHealth = (res) => setLocalLlmHealth(res);
+        const handleVoiceSttStatus = (res) => {
+            if (!res) return;
+            setSttStatus(res);
+            if (res.engine) setSttEngine(res.engine);
+            if (res.language) setSttLanguage(res.language);
+        };
         const handleMemoriesList = (res) => {
             if (Array.isArray(res?.memories)) setMemories(res.memories);
             setMemoryError('');
@@ -221,17 +231,23 @@ const SettingsWindow = ({
                 if (settings.local_llm.base_url) setLocalLlmUrl(settings.local_llm.base_url);
                 if (settings.local_llm.model) setLocalLlmModel(settings.local_llm.model);
             }
+            if (settings.voice_stt) {
+                if (settings.voice_stt.engine) setSttEngine(settings.voice_stt.engine);
+                if (settings.voice_stt.language) setSttLanguage(settings.voice_stt.language);
+            }
         };
 
         socket.on('local_llm_status', handleHealth);
         socket.on('settings', handleSettings);
         socket.on('memories_list', handleMemoriesList);
         socket.on('memories_error', handleMemoriesError);
+        socket.on('voice_stt_status', handleVoiceSttStatus);
         return () => {
             socket.off('settings', handleSettings);
             socket.off('local_llm_status', handleHealth);
             socket.off('memories_list', handleMemoriesList);
             socket.off('memories_error', handleMemoriesError);
+            socket.off('voice_stt_status', handleVoiceSttStatus);
         };
     }, [socket]);
 
@@ -714,6 +730,75 @@ const SettingsWindow = ({
                                                 {device.label || `Speaker ${i + 1}`}
                                             </option>
                                         ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex items-center justify-between py-4 gap-6">
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-sm font-medium">Offline STT Engine</span>
+                                            {sttStatus?.fallback_active && (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 font-medium">
+                                                    Fallback → faster-whisper
+                                                </span>
+                                            )}
+                                            {sttStatus && !sttStatus.fallback_active && (
+                                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-medium">
+                                                    Active: {sttStatus.effective_engine}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className={`text-xs mt-0.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                                            {sttStatus?.tinyasr_available
+                                                ? 'Both Faster-Whisper and Telegram TinyASR are ready offline.'
+                                                : 'TinyASR needs a prebuilt wheel (Linux/macOS or WSL); falls back safely to Faster-Whisper on Windows.'}
+                                        </div>
+                                    </div>
+                                    <select
+                                        value={sttEngine}
+                                        onChange={(e) => {
+                                            const next = e.target.value;
+                                            setSttEngine(next);
+                                            socket.emit('update_settings', {
+                                                voice_stt: { engine: next, language: sttLanguage },
+                                            });
+                                        }}
+                                        className={`w-72 min-w-0 truncate pl-3 pr-8 py-1.5 rounded-lg text-sm border outline-none ${
+                                            isDark
+                                                ? 'bg-zinc-900 border-zinc-700 text-zinc-100'
+                                                : 'bg-white border-slate-200 text-slate-800'
+                                        }`}
+                                    >
+                                        <option value="faster-whisper">Faster-Whisper (Default · Best for Hinglish)</option>
+                                        <option value="tinyasr">TinyASR (Optional · Telegram ~35 MB)</option>
+                                    </select>
+                                </div>
+
+                                <div className="flex items-center justify-between py-4 gap-6">
+                                    <div>
+                                        <div className="text-sm font-medium">Speech Language</div>
+                                        <div className={`text-xs mt-0.5 ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                                            Language hint for offline voice transcription
+                                        </div>
+                                    </div>
+                                    <select
+                                        value={sttLanguage}
+                                        onChange={(e) => {
+                                            const next = e.target.value;
+                                            setSttLanguage(next);
+                                            socket.emit('update_settings', {
+                                                voice_stt: { engine: sttEngine, language: next },
+                                            });
+                                        }}
+                                        className={`w-72 min-w-0 truncate pl-3 pr-8 py-1.5 rounded-lg text-sm border outline-none ${
+                                            isDark
+                                                ? 'bg-zinc-900 border-zinc-700 text-zinc-100'
+                                                : 'bg-white border-slate-200 text-slate-800'
+                                        }`}
+                                    >
+                                        <option value="en">English / Hinglish (en)</option>
+                                        <option value="hi">Hindi (hi)</option>
+                                        <option value="auto">Auto-detect</option>
                                     </select>
                                 </div>
                             </div>
