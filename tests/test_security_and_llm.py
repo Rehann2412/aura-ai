@@ -334,3 +334,12 @@ def test_local_voice_agent_tinyasr_optional_and_safe_fallback(monkeypatch):
         assert status["effective_engine"] == "faster-whisper"
     else:
         assert status["effective_engine"] == "tinyasr"
+
+
+def test_server_offline_tts_fallback_uses_safe_env_vars():
+    source = (BACKEND_DIR / "server.py").read_text(encoding="utf-8")
+    assert "def _synthesize_offline_wav(" in source
+    assert 'env["AURA_TTS_TEXT"] = clean' in source
+    assert 'env["AURA_TTS_OUT"] = tmp_path' in source
+    assert '"engine": "offline-sapi"' in source
+    assert '"mime": "audio/wav"' in source

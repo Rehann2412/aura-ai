@@ -675,7 +675,8 @@ function App() {
     useEffect(() => {
         const handleTtsAudio = (data) => {
             if (data?.audio_b64) {
-                ttsQueueRef.current.push(`data:audio/mp3;base64,${data.audio_b64}`);
+                const mime = data?.mime || 'audio/mp3';
+                ttsQueueRef.current.push(`data:${mime};base64,${data.audio_b64}`);
                 playNextTts();
             } else if (data?.fallback_text) {
                 speakFallback(data.fallback_text);

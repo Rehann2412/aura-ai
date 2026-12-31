@@ -695,14 +695,59 @@ def _pick_tts_voice(text: str, requested_voice: str | None = None) -> str:
     return requested_voice or "en-US-AvaMultilingualNeural"
 
 
+def _synthesize_offline_wav(text: str) -> bytes:
+    """Synthesize offline speech WAV bytes using Windows SAPI (zero extra deps)."""
+    import subprocess
+    import tempfile
+
+    clean = " ".join((text or "").split())[:1200]
+    if not clean or os.name != "nt":
+        return b""
+
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            tmp_path = tmp.name
+        env = os.environ.copy()
+        env["AURA_TTS_TEXT"] = clean
+        env["AURA_TTS_OUT"] = tmp_path
+        ps_script = (
+            "Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.SetOutputToWaveFile($env:AURA_TTS_OUT); "
+            "$s.Speak($env:AURA_TTS_TEXT); "
+            "$s.Dispose()"
+        )
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps_script],
+            env=env,
+            capture_output=True,
+            timeout=20,
+        )
+        if proc.returncode == 0 and os.path.exists(tmp_path):
+            wav_bytes = Path(tmp_path).read_bytes()
+            if len(wav_bytes) > 44:
+                return wav_bytes
+    except Exception:
+        return b""
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+    return b""
+
+
 @sio.event
 async def speak_tts(sid, data=None):
     text = ((data or {}).get("text") or "").strip()
     voice = _pick_tts_voice(text, (data or {}).get("voice"))
     if not text:
         return
+    import base64
+
     try:
-        import base64
         import edge_tts
 
         communicate = edge_tts.Communicate(text, voice, rate="+6%")
@@ -712,9 +757,18 @@ async def speak_tts(sid, data=None):
                 audio_bytes.extend(chunk["data"])
         if audio_bytes:
             b64 = base64.b64encode(bytes(audio_bytes)).decode("utf-8")
-            await sio.emit('tts_audio', {"audio_b64": b64}, room=sid)
+            await sio.emit('tts_audio', {"audio_b64": b64, "mime": "audio/mp3", "engine": "edge-tts"}, room=sid)
+            return
     except Exception as exc:
-        await sio.emit('tts_audio', {"error": str(exc), "fallback_text": text}, room=sid)
+        print(f"[TTS] edge-tts unavailable ({exc}); trying offline fallback...")
+
+    wav_bytes = await asyncio.to_thread(_synthesize_offline_wav, text)
+    if wav_bytes:
+        b64 = base64.b64encode(wav_bytes).decode("utf-8")
+        await sio.emit('tts_audio', {"audio_b64": b64, "mime": "audio/wav", "engine": "offline-sapi"}, room=sid)
+        return
+
+    await sio.emit('tts_audio', {"error": "Offline and online TTS unavailable", "fallback_text": text}, room=sid)
 
 @sio.event
 async def stop_local_llm(sid, data=None):
