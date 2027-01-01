@@ -70,7 +70,7 @@
 | **💾 Local Persistent Memory** | Global offline memory across chats (`remember ...` / `yaad rakho ...` / `forget ...` / `bhool jao ...`), secret-pattern guard, and **Settings → Memory & Storage** UI | `backend/memory_store.json` |
 | **🌐 Free Live Web Search Toggle** | Optional DuckDuckGo HTML search toggle (`Globe` icon) returning grounded Markdown citations — zero paid search APIs | `backend/web_search.py` |
 | **🧪 Fine-Tuning Kit (`aura-3b`)** | QLoRA Colab notebooks (`3B`/`7B`) + balanced `40% Dev / 40% EN+Hinglish / 20% Tool-Calling` dataset builder & eval harness | `finetune/` |
-| **🗣️ Offline Voice & Live Talk** | Low-latency speech-to-text & humanized voice with auto-mute echo prevention | `faster-whisper` + `edge-tts` |
+| **🗣️ Offline Voice & Live Talk** | Low-latency speech-to-text (`faster-whisper` + optional **Telegram TinyASR** with safe fallback), **Settings STT Engine/Language picker**, and humanized voice (`edge-tts` + zero-dependency **Windows SAPI TTS** fallback) | `faster-whisper`, `tinyasr`, `edge-tts`, Windows SAPI |
 | **🤖 Desktop Mascot Pet** | Transparent, always-on-top, click-through floating companion with quick actions (Analyze Screen, Voice Talk, Quick Commands) | Electron transparent window |
 | **▶️ Inline Live Code Runner** | Run generated **HTML, CSS, SVG & JavaScript** right inside chat with a sandboxed preview, console output, and expand modal | `<iframe sandbox="allow-scripts">` |
 | **🖥️ Visual Screen Share Picker** | Choose **entire display** or any **specific application window** via a thumbnail grid before analyzing | Electron `desktopCapturer` |
@@ -146,7 +146,7 @@ flowchart LR
 
     subgraph LOCAL["100% Local Engines"]
         OLLAMA["Ollama (127.0.0.1:11434)"]
-        WHISPER["faster-whisper / edge-tts"]
+        WHISPER["faster-whisper / TinyASR · edge-tts / SAPI"]
         DISK["Local Projects & Settings JSON"]
     end
 
@@ -179,7 +179,7 @@ aura-ai/
 │   ├── skills_manager.py        # Offline Markdown Skill Pack loader (9 packs)
 │   ├── memory_manager.py        # Global local persistent memory + secret guard
 │   ├── web_search.py            # Optional DuckDuckGo HTML search + citations
-│   ├── local_voice_agent.py     # Offline STT/TTS (faster-whisper + edge-tts)
+│   ├── local_voice_agent.py     # Offline STT (faster-whisper / optional TinyASR) & VAD
 │   ├── document_parser.py       # PDF, DOCX, CSV, text & STL/OBJ parser
 │   ├── project_manager.py       # Workspaces, folders & chat persistence
 │   ├── cad_agent.py             # Parametric CAD (build123d + STL fallback)
@@ -208,7 +208,7 @@ aura-ai/
 │   ├── App.jsx                  # Sidebar (Pinned/Projects/Recents), shell & sockets
 │   └── components/              # ChatModule, SettingsWindow, AuraMascotPet,
 │                                # ScreenShareModal, CadWindow, SplashScreen, etc.
-├── tests/                       # Pytest suite & test_runner.py
+├── tests/                       # Pytest suite (test_security_and_llm.py, test_core_modules.py)
 ├── aura-backend.spec            # PyInstaller spec for aura-backend.exe
 ├── CONTRIBUTING.md              # Contribution guide
 ├── SECURITY.md                  # Security & secret-safety policy
@@ -220,7 +220,7 @@ aura-ai/
 ## 🗺️ Roadmap
 
 - [x] **v1.0.0** — 100% Local Ollama chat + vision, offline voice, Floating Mascot Pet, Live HTML/CSS/JS runner, Visual Screen Share Picker, PDF/DOCX/STL parser, Windows `.exe` installer
-- [x] **v1.0.x (Dec 2026)** — Electron 45 & Vite 8 security hardening (`18/18` pytest), **9 Offline Markdown Skills** (`/` autocomplete), **Local Persistent Memory**, **DuckDuckGo Web Search toggle**, and **`aura-3b` QLoRA fine-tuning kit**
+- [x] **v1.0.x (Dec 2026 – Jan 2027)** — Electron 45 & Vite 8 security hardening, **9 Offline Markdown Skills** (`/` autocomplete), **Local Persistent Memory**, **DuckDuckGo Web Search toggle**, **optional Telegram TinyASR STT + Settings engine/language picker**, **zero-dependency Windows SAPI TTS fallback**, **`aura-3b` QLoRA fine-tuning kit**, and expanded zero-dependency CI unit tests (`38/38` pytest)
 - [ ] **v1.1.0** — One-click in-app Ollama model manager & pull progress bar
 - [ ] **v1.2.0** — Local RAG over entire project folders (vector search)
 - [ ] **v1.3.0** — macOS (`.dmg`) & Linux (`.AppImage`) pre-built installers
@@ -256,7 +256,7 @@ If Aura AI saved you an API bill or inspired your build, **give it a ⭐ Star** 
 ## 🙏 Acknowledgments
 
 - [Ollama](https://ollama.com/) — Local LLM & vision inference engine
-- [faster-whisper](https://github.com/SYSTRAN/faster-whisper) & [edge-tts](https://github.com/rany2/edge-tts) — Speech stack
+- [faster-whisper](https://github.com/SYSTRAN/faster-whisper), optional **Telegram TinyASR**, [edge-tts](https://github.com/rany2/edge-tts), and Windows SAPI — Offline speech stack
 - [build123d](https://github.com/gumyr/build123d) — Parametric 3D CAD
 - [MediaPipe](https://developers.google.com/mediapipe) — Hand & face tracking
 - [Playwright](https://playwright.dev/) — Browser automation

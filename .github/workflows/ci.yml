@@ -36,7 +36,7 @@ jobs:
         run: python -m py_compile backend/*.py
       - name: Install pytest
         run: pip install pytest
-      - name: Run security and regression tests
-        run: pytest tests/test_security_and_llm.py -v
+      - name: Run security, regression, and core module tests
+        run: pytest tests/test_security_and_llm.py tests/test_core_modules.py -v
       - name: Verify Electron & backend test files parse cleanly
         run: python -m py_compile tests/*.py
