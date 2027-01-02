@@ -1278,7 +1278,7 @@ class AudioLoop:
                 if hasattr(self, 'audio_stream') and self.audio_stream:
                     try:
                         self.audio_stream.close()
-                    except: 
+                    except Exception:
                         pass
 
 def get_input_devices():

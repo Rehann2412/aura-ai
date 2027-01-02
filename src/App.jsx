@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, Suspense, lazy } from 'react';
 import io from 'socket.io-client';
 
 import Visualizer from './components/Visualizer';
-import CadWindow from './components/CadWindow';
+const CadWindow = lazy(() => import('./components/CadWindow'));
 import BrowserWindow from './components/BrowserWindow';
 import ChatModule from './components/ChatModule';
 import { Mic, MicOff, Settings, X, Minus, Power, Video, VideoOff, Layout, Hand, Printer, Clock, Box, Globe, Lightbulb, Activity, Monitor, MessageSquare, Sparkles, ChevronRight, PanelLeftClose, PanelLeftOpen, RotateCcw, Command, Folder, Plus, Trash2, Search, Bot, Pin, MoreVertical, Pencil } from 'lucide-react';
@@ -2671,13 +2671,15 @@ function App() {
                             </button>
                         </div>
                         <div className="relative z-20 flex-1 min-h-0">
-                            <CadWindow
-                                data={cadData}
-                                thoughts={cadThoughts}
-                                retryInfo={cadRetryInfo}
-                                onClose={() => setShowCadWindow(false)}
-                                socket={socket}
-                            />
+                            <Suspense fallback={<div className="p-4 text-xs text-zinc-500">Loading 3D CAD Studio...</div>}>
+                                <CadWindow
+                                    data={cadData}
+                                    thoughts={cadThoughts}
+                                    retryInfo={cadRetryInfo}
+                                    onClose={() => setShowCadWindow(false)}
+                                    socket={socket}
+                                />
+                            </Suspense>
                         </div>
                     </div>
                 )}

@@ -112,7 +112,7 @@ def signal_handler(sig, frame):
         try:
             print("[SERVER] Stopping Audio Loop...")
             audio_loop.stop() 
-        except:
+        except Exception:
             pass
     # Force kill
     print("[SERVER] Force exiting...")

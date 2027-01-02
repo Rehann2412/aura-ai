@@ -6,9 +6,14 @@ python-multipart
 google-genai
 # Computer Vision & Audio
 opencv-python
+numpy
 pyaudio
 pillow
 mss
+# Document Parsing
+pypdf
+pymupdf
+python-docx
 # Browser Automation
 playwright
 # Smart Home
